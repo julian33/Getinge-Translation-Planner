@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "gZP+3cRvZ3s=",
+  "success": true,
+  "projectFilePath": "/Users/magnusfriis/Documents/GitHub/Getinge-Translation-Planner/Gettinge-Translation-Planner/Gettinge-Translation-Planner.csproj",
+  "expectedPackageFiles": [
+    "/Users/magnusfriis/.nuget/packages/microsoft.aspnetcore.app.internal.assets/10.0.12/microsoft.aspnetcore.app.internal.assets.10.0.12.nupkg.sha512"
+  ],
+  "logs": []
+}
