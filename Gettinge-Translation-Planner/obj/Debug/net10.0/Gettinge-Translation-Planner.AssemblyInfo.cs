@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Gettinge-Translation-Planner")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ebbd6fb0276666747bee987cc96cad5a506eee3b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+69d6882824b1d04c9bbdb0eaf1559c8956e20bb1")]
 [assembly: System.Reflection.AssemblyProductAttribute("Gettinge-Translation-Planner")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Gettinge-Translation-Planner")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
