@@ -1,10 +1,15 @@
 using Gettinge_Translation_Planner.Components;
+using Gettinge_Translation_Planner.Data;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
+
+       builder.Services.AddDbContextFactory<AppDbContext>(o =>
+       o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
 
 var app = builder.Build();
 
