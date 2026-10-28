@@ -10,10 +10,11 @@
 using System;
 using System.Reflection;
 
+[assembly: Microsoft.Extensions.Configuration.UserSecrets.UserSecretsIdAttribute("29f2c340-e88c-42f1-bf28-3356748b1e9e")]
 [assembly: System.Reflection.AssemblyCompanyAttribute("Gettinge-Translation-Planner")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+69d6882824b1d04c9bbdb0eaf1559c8956e20bb1")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+77e8c470b468731d75154e9f6842c16a9e6edadb")]
 [assembly: System.Reflection.AssemblyProductAttribute("Gettinge-Translation-Planner")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Gettinge-Translation-Planner")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
