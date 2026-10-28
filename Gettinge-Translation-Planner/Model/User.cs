@@ -1,4 +1,5 @@
 namespace Gettinge_Translation_Planner.Model;
+
 public class User
 {
     public int Id { get; set; }
