@@ -9,7 +9,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 // Add services to the container.
-builder.Services.AddScoped<CrowdinApiService>();
+builder.Services.AddHttpClient<ITranslationSystemAdapter, CrowdinApiService>();
 
 builder.Services.AddSingleton(sp =>
 {
