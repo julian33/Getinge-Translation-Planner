@@ -8,6 +8,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+builder.Services.AddScoped<EmailService>();
+
 // Add services to the container.
 builder.Services.AddHttpClient<ITranslationSystemAdapter, CrowdinApiService>();
 
@@ -21,6 +23,16 @@ builder.Services.AddSingleton(sp =>
 });
 
 var app = builder.Build();
+
+
+// Sample code for sending an email
+/*
+EmailService emailService = new EmailService(builder.Configuration);
+string targetEmail = ""; // write email here.
+string title = "Translation Scheduled";
+string body = "Your Translation request on document26923 has been successfully scheduled for 10/23/2027 at 10:30!";
+await emailService.SendEmailAsync(targetEmail, title, body);
+*/
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
