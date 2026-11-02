@@ -1,7 +1,7 @@
 namespace Gettinge_Translation_Planner.Model;
 public class User
 {
-    public int Id { get; set; }
+    public int UserId { get; set; }
     public string Name { get; set; } = "";
     public DateTime CreateTime { get; set; }
 
