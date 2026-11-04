@@ -11,7 +11,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddScoped<EmailService>();
 
 // Add services to the container.
-builder.Services.AddHttpClient<ITranslationSystemAdapter, CrowdinApiService>();
+builder.Services.AddHttpClient<ITranslationSystem, CrowdinTranslationSystem>();
 
 builder.Services.AddSingleton(sp =>
 {
