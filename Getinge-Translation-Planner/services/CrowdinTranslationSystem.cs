@@ -5,7 +5,7 @@ using Crowdin.Api.Translations;
 
 
 namespace Getinge_Translation_Planner.services;
-public class CrowdinApiService : ITranslationSystemAdapter
+public class CrowdinTranslationSystem : ITranslationSystem
 {
     private readonly CrowdinApiClient _client; 
     private readonly HttpClient _http;
@@ -17,7 +17,7 @@ public class CrowdinApiService : ITranslationSystemAdapter
     /// <param name="client">The Crowdin API client.</param>
     /// <param name="http">The HTTP client.</param>
     /// <param name="config">The configuration.</param>
-    public CrowdinApiService(CrowdinApiClient client, HttpClient http, IConfiguration config)
+    public CrowdinTranslationSystem(CrowdinApiClient client, HttpClient http, IConfiguration config)
     {
         _client = client;
         _http = http;

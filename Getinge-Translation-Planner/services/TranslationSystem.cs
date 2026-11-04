@@ -5,7 +5,7 @@ namespace Getinge_Translation_Planner.services;
 /// only depend on this interface, so Crowdin can be swapped for a fake in tests or for
 /// another system later.
 /// </summary>
-public interface ITranslationSystemAdapter
+public interface ITranslationSystem
 {
     /// <summary>Languages the translation system can translate into. Used for the målsprog dropdown.</summary>
     Task<IReadOnlyList<string>> GetTargetLanguagesAsync();
