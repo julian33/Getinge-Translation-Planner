@@ -7,10 +7,15 @@
     <RootNamespace>Getinge_Translation_Planner</RootNamespace>
     <AssemblyName>$(AssemblyName.Replace(' ', '_'))</AssemblyName>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <UserSecretsId>404f29b3-f25a-4494-9351-2ccf6b0df5f5</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="MailKit" Version="4.18.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Crowdin.Api" Version="2.46.0" />
   </ItemGroup>
 
 </Project>

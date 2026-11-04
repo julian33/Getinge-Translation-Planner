@@ -1,5 +1,6 @@
 using Getinge_Translation_Planner.Components;
-using Getinge_Translation_Planner.Services;
+using Getinge_Translation_Planner.services;
+using Crowdin.Api;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +9,18 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddScoped<EmailService>();
+
+// Add services to the container.
+builder.Services.AddHttpClient<ITranslationSystemAdapter, CrowdinApiService>();
+
+builder.Services.AddSingleton(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    return new CrowdinApiClient(new CrowdinCredentials
+    {
+        AccessToken = config["Crowdin:AccessToken"]!
+    });
+});
 
 var app = builder.Build();
 
