@@ -12,7 +12,7 @@ builder.Services.AddScoped<EmailService>();
 
 var app = builder.Build();
 
-
+/* EmailService Example Section
 // Sample code for sending a custom email
 EmailService emailService = new EmailService(builder.Configuration);
 // write email in the targetEmail variable. The current email just routes to itself.
@@ -41,6 +41,7 @@ CrowdinTokenEmailData EmailTokenData = new CrowdinTokenEmailData
     TokensRequired = 256,
 };
 await emailService.NotifyNotEnoughTokens(EmailData, EmailTokenData);
+*/
 
 
 // Configure the HTTP request pipeline.

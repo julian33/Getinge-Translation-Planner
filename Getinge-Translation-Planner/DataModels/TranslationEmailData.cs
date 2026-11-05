@@ -1,5 +1,3 @@
-using Org.BouncyCastle.Ocsp;
-
 namespace Getinge_Translation_Planner.DataModels;
 public class TranslationEmailData
 {
