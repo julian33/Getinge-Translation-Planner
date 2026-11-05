@@ -1,5 +1,6 @@
 using Getinge_Translation_Planner.Components;
 using Getinge_Translation_Planner.Services;
+using Getinge_Translation_Planner.DataModels;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -12,14 +13,35 @@ builder.Services.AddScoped<EmailService>();
 var app = builder.Build();
 
 
-// Sample code for sending an email
-/*
+// Sample code for sending a custom email
 EmailService emailService = new EmailService(builder.Configuration);
-string targetEmail = ""; // write email here.
+// write email in the targetEmail variable. The current email just routes to itself.
+// login information for the email for testing can be found in the appsettings.Development.json
+string targetEmail = "noreply.getinge.tp@gmail.com"; 
 string title = "Translation Scheduled";
 string body = "Your Translation request on document26923 has been successfully scheduled for 10/23/2027 at 10:30!";
 await emailService.SendEmailAsync(targetEmail, title, body);
-*/
+
+// sample code for using preset emails.
+TranslationEmailData EmailData = new TranslationEmailData
+{
+    Username = "(Example UserName: Bob)",
+    ReceiverEmail = "noreply.getinge.tp@gmail.com",
+    DocumentName = "(Example DocumentName: The Amazing Document)",
+    CrowdinDocumentLink = "(Example CrowdinDocumentLink: www.Crowdin.YourDocument.com)",
+    TranslationDate = "(Exmaple TranslationDate: Thursday, 5 November 2026 at 14:30 CET)",
+};
+await emailService.NotifyTranslationScheduled(EmailData);
+await emailService.NotifyTranslationFinished(EmailData);
+await emailService.NotifyGenericError(EmailData);
+
+CrowdinTokenEmailData EmailTokenData = new CrowdinTokenEmailData
+{
+    TokensOwned = 64,
+    TokensRequired = 256,
+};
+await emailService.NotifyNotEnoughTokens(EmailData, EmailTokenData);
+
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
