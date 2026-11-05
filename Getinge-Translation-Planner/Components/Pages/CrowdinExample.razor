@@ -1,0 +1,145 @@
+@page "/crowdin-example"
+@rendermode @(new InteractiveServerRenderMode(prerender: false))
+@using Getinge_Translation_Planner.services
+@inject ITranslationSystem Translations
+@inject IWebHostEnvironment Env
+
+
+<PageTitle>Crowdin example</PageTitle>
+
+
+{
+    <h1>Crowdin example</h1>
+    <section>
+        <h2>1. GetTargetLanguagesAsync</h2>
+        @if (_languages is null)
+        {
+            <p>Loading languages...</p>
+        }
+        else
+        {
+            <p>Tick the languages to order:</p>
+            @foreach (var lang in _languages)
+            {
+                <label class="lang">
+                    <input type="checkbox" checked="@_selected.Contains(lang)"
+                           @onchange="e => Toggle(lang, (bool)e.Value!)" />
+                    @lang
+                </label>
+            }
+        }
+    </section>
+
+    <section>
+        <h2>2. SendSourceDocumentAsync</h2>
+        <InputFile OnChange="OnFileSelected" />
+        <button @onclick="Send" >Send</button>
+            <p class="result">Crowdin file id: <b>@_fileId</b></p>
+    </section>
+
+    <section>
+        <h2>3. GetStatusAsync</h2>
+        <button @onclick="GetStatus">Get status</button>
+
+        @if (_status is not null)
+        {
+            <table>
+                <tr><th>LanguageId</th><th>WordsTotal</th><th>TranslationPercent</th><th>ApprovalPercent</th><th>IsReady</th></tr>
+                @foreach (TranslationLanguageStatus s in _status)
+                {
+                    <tr>
+                        <td>@s.LanguageId</td>
+                        <td>@s.WordsTotal</td>
+                        <td>@s.TranslationPercent %</td>
+                        <td>@s.ApprovalPercent %</td>
+                        <td>@(s.IsReady ? "true" : "false")</td>
+                    </tr>
+                }
+            </table>
+        }
+    </section>
+
+    <section>
+        <h2>4. DownloadTranslationAsync</h2>
+        @foreach (var lang in _selected)
+        {
+            <a class="download" href="/dev/crowdin/download/@_fileId/@lang" target="_blank">Download @lang</a>
+        }
+        
+    </section>
+    <section>
+        <h2>5. DeleteAsync (delete file and all its translations)</h2>
+        <button @onclick="Delete" disabled="@(_fileId == 0 || _busy)">Delete</button>
+    </section>
+
+    @if (_message is not null)
+    {
+        <pre class="@(_isError ? "message error" : "message")">@_message</pre>
+    }
+}
+
+@code {
+    private IReadOnlyList<string>? _languages;
+    private readonly HashSet<string> _selected = new();
+    private IBrowserFile? _file;
+    private long _fileId;
+    private IReadOnlyList<TranslationLanguageStatus>? _status;
+    private string? _message;
+    private bool _isError;
+    private bool _busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (!Env.IsDevelopment()) return;
+        await Run(async () => _languages = await Translations.GetTargetLanguagesAsync());
+    }
+
+    private void Toggle(string lang, bool on)
+    {
+        if (on) _selected.Add(lang); else _selected.Remove(lang);
+    }
+
+    private void OnFileSelected(InputFileChangeEventArgs e) => _file = e.File;
+
+    private Task Send() => Run(async () =>
+    {
+        await using var stream = _file!.OpenReadStream(maxAllowedSize: 20_000_000);
+        _fileId = await Translations.SendSourceDocumentAsync(stream, _file.Name, _selected);
+        _status = null;
+        _message = $"Sent '{_file.Name}' for {string.Join(", ", _selected)}. File id: {_fileId}";
+    });
+
+    private Task GetStatus() => Run(async () =>
+    {
+        _status = await Translations.GetStatusAsync(_fileId);
+        _message = $"Status fetched at {DateTime.Now:HH:mm:ss}";
+    });
+
+    private Task Delete() => Run(async () =>
+    {
+        await Translations.DeleteAsync(_fileId);
+        _message = $"Deleted file {_fileId}.";
+        _fileId = 0;
+        _status = null;
+    });
+
+    // Runs a Crowdin call and shows any error on the page instead of crashing it.
+    private async Task Run(Func<Task> action)
+    {
+        _busy = true;
+        _isError = false;
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            _isError = true;
+            _message = $"ERROR: {ex.GetType().Name}\n{ex.Message}";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}
