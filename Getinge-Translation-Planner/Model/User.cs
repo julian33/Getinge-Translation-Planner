@@ -1,4 +1,4 @@
-namespace Gettinge_Translation_Planner.Model;
+namespace Getinge_Translation_Planner.Model;
 
 public class User
 {

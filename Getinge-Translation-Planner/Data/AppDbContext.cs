@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Gettinge_Translation_Planner.Model; 
+using Getinge_Translation_Planner.Model; 
 
-namespace Gettinge_Translation_Planner.Data;
+namespace Getinge_Translation_Planner.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
