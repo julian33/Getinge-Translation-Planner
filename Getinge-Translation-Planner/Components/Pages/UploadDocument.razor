@@ -1,0 +1,54 @@
+@page "/UploadDocument"
+@rendermode InteractiveServer
+
+<div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+
+    <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
+    <label for="documentUpload" class="upload-button"">Upload Document:</label>
+    <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display: none;"/>
+    @if (UploadedFile != null)
+    {
+        <p>Selected File: @UploadedFile.Name</p>
+    }
+    <p style="color: red;">@ErrorMessage</p>
+
+
+    <h1 style="margin-bottom: 20px;">Select Target Language</h1>
+    <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
+        <option value="">Select An Option</option>
+        <option value="German">German</option>
+        <option value="French">French</option>
+        <option value="Spanish">Spanish</option>
+        <option value="Swedish">Swedish</option>
+        <option value="Danish">Danish</option>
+    </select>
+
+    <label>Choose Submition Date:</label>
+    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate"/>
+
+    <button>Upload Document For Translation</button>
+
+
+
+</div>
+
+@code{
+    private IBrowserFile? UploadedFile;
+    private String ErrorMessage = "";
+    private void HandleFileUpload(InputFileChangeEventArgs e)
+    {
+        UploadedFile = e.File;
+
+        if (!UploadedFile.Name.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            ErrorMessage = "Only .docx Documents Supported";
+            UploadedFile = null;
+            return;
+        }
+
+        ErrorMessage = "";
+    }
+
+    private String SelectedLanguage = "";
+    private DateTime? SelectedDate;
+}
