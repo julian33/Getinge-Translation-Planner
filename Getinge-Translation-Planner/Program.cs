@@ -1,6 +1,8 @@
 using Getinge_Translation_Planner.Components;
+using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Services;
 using Getinge_Translation_Planner.DataModels;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,6 +10,10 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
+       builder.Services.AddDbContextFactory<AppDbContext>(o =>
+       o.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+
+builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EmailService>();
 
 var app = builder.Build();
