@@ -1,7 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Getinge_Translation_Planner.Model; 
+using Gettinge_Translation_Planner.Model;
+using Microsoft.EntityFrameworkCore.Query.Internal;
 
-namespace Getinge_Translation_Planner.Data;
+namespace Gettinge_Translation_Planner.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
@@ -27,6 +28,31 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
          .WithMany(r => r.UserRoles)
          .HasForeignKey(x => x.RoleId)
          .OnDelete(DeleteBehavior.Restrict);          // a role in use can't be deleted
+    });
+
+    b.Entity<TranslationItem>(e =>
+    {
+        e.HasKey(x => x.ItemId);
+
+        e.HasOne(x => x.User)
+        .WithMany()
+        .HasForeignKey(x => x.UserId)
+        .OnDelete(DeleteBehavior.SetNull);
+    });
+
+    b.Entity<TranslationTask>(e =>
+    {
+        e.HasKey(x => new {x.ItemId, x.UserId});
+
+        e.HasOne(x => x.TranslationItem)
+        .WithMany()
+        .HasForeignKey(x => x.ItemId)
+        .OnDelete(DeleteBehavior.Cascade);
+
+        e.HasOne(x => x.User)
+        .WithMany()
+        .HasForeignKey(x => x.UserId)
+        .OnDelete(DeleteBehavior.Cascade);
     });
     }
 }
