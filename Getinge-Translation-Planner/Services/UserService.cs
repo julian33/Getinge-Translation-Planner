@@ -53,7 +53,7 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
         return deleted > 0; // false if no user with the userId existed
     }
 
-    public async Task<User?> getUserByNameAsync(string name) //<xxx?> tells at runtime that it may return null. pretty cool . 
+    public async Task<User?> GetUserByNameAsync(string name) //<xxx?> tells at runtime that it may return null. pretty cool . 
     {
         await using var db = await factory.CreateDbContextAsync(); //new db context
         var user = await db.Users.FirstOrDefaultAsync(u => u.Name == name);

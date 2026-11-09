@@ -1,0 +1,30 @@
+@page "/login"
+@inject CurrentUserService CurrentUser
+@inject NavigationManager Nav
+
+@using Getinge_Translation_Planner.Services
+
+<h1>Login</h1>
+<EditForm Model="this" OnSubmit="LoginAsync" FormName="login">
+    <InputText @bind-Value="username" />
+    <button type="submit">Log in</button>
+</EditForm>
+<p>@message</p>
+
+@code {
+    private string username = "";
+    private string? message;
+
+    private async Task LoginAsync()
+    {
+        try
+        {
+            await CurrentUser.LoginAsync(username);
+            Nav.NavigateTo("/");
+        }
+        catch (KeyNotFoundException ex)
+        {
+            message = ex.Message;
+        }
+    }
+}
