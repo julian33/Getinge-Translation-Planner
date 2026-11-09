@@ -1,0 +1,40 @@
+@page "/test"
+@rendermode InteractiveServer
+@using Getinge_Translation_Planner.Services
+@using Getinge_Translation_Planner.Model
+@using Microsoft.AspNetCore.Components.Forms
+@inject UserService UserService
+
+<pagetitle>Test</pagetitle>
+<h1>testSite</h1>
+
+<EditForm Model="this" OnSubmit="CreateUser" FormName="createUser">
+    <label for="username">Username:</label>
+    <InputText id="username" @bind-Value="username" />
+
+    <InputSelect @bind-Value="selectedRoleId">
+        @foreach (var Role in roles)
+        {
+            <option value="@Role.RoleId">@Role.RoleName</option>
+        }
+    </InputSelect>
+
+    <button type="submit">Create user</button>
+</EditForm>
+
+@code {
+private string username = "";
+private int selectedRoleId;
+private List<Role> roles = [];
+
+private async Task CreateUser()
+    {
+      var user = await UserService.CreateUserAsync(username);
+      await UserService.AssignRoleAsync(user.UserId, selectedRoleId);
+    }
+
+protected override async Task OnInitializedAsync()
+    {
+        roles = await UserService.GetRolesAsync();
+    }
+}

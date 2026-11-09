@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Gettinge_Translation_Planner.Model;
+using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 
-namespace Gettinge_Translation_Planner.Data;
+namespace Getinge_Translation_Planner.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
@@ -13,6 +13,13 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     protected override void OnModelCreating(ModelBuilder b)
     {   
     b.Entity<Role>().HasKey(r => r.RoleId);
+
+    b.Entity<Role>().HasData(
+        new Role { RoleId = 1, RoleName = "Admin" },
+        new Role { RoleId = 2, RoleName = "Coordinator" },
+        new Role { RoleId = 3, RoleName = "Requester" }
+    );
+
     b.Entity<Role>().HasIndex(r => r.RoleName).IsUnique();
 
     b.Entity<UserRole>(e =>

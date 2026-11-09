@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
@@ -7,11 +8,15 @@ namespace Getinge_Translation_Planner.Services;
 
 public static class RoleNames
 {
-    public const string User = "User";
+    public const string Requester = "Requester";
+    public const int RequesterId = 3;
     public const string Coordinator = "Coordinator";
+    public const int CoordinatorId = 2;
     public const string Admin = "Admin";
+    public const int AdminId = 1;
 
-    public static readonly string[] All = [User, Coordinator, Admin];
+    public static readonly string[] All = [Requester, Coordinator, Admin];
+    public static readonly int[] AllId = [RequesterId, CoordinatorId, AdminId];
 }
 
 public class UserService(IDbContextFactory<AppDbContext> factory)
@@ -28,8 +33,14 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
         db.Users.Add(user);
 
         await db.SaveChangesAsync();
+        Console.WriteLine($"Created user {user.UserId}");
 
         return user;
+    }
+
+    public async Task<List<Role>> GetRolesAsync() {
+        await using var db = await factory.CreateDbContextAsync(); // new db context
+        return await db.Roles.ToListAsync();
     }
 
 
@@ -37,29 +48,34 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        var deleted = await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
+        var deleted = await db.Users.Where(u => u.UserId == userId).ExecuteDeleteAsync();
         
         return deleted > 0; // false if no user with the userId existed
     }
 
-
-    public async Task AssignRoleAsync(int userId, string roleName)
+    public async Task<User?> getUserByNameAsync(string name) //<xxx?> tells at runtime that it may return null. pretty cool . 
     {
-        if (!RoleNames.All.Contains(roleName)) {
-            throw new ArgumentException($"unknown role: '{roleName}'", nameof(roleName)); 
+        await using var db = await factory.CreateDbContextAsync(); //new db context
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Name == name);
+        return user;
+    }
+
+
+    public async Task AssignRoleAsync(int userId, int roleId)
+    {
+        if (!RoleNames.AllId.Contains(roleId)) {
+            throw new ArgumentException($"unknown roleId: '{roleId}'", nameof(roleId)); 
         }
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        if (!await db.Users.AnyAsync(u => u.Id == userId)) {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
         }
 
-        var role = await db.Roles.SingleAsync(r => r.RoleName == roleName); // get role from db based on roleName
+        if (await db.UserRoles.AnyAsync(userRole => userRole.UserId == userId && userRole.RoleId == roleId)) return; // return if user role entry already exists 
 
-        if (await db.UserRoles.AnyAsync(userRole => userRole.UserId == userId && userRole.RoleId == role.RoleId)) return; // return if user role entry already exists 
-
-        db.UserRoles.Add(new UserRole { UserId = userId, RoleId = role.RoleId });
+        db.UserRoles.Add(new UserRole { UserId = userId, RoleId = roleId });
         await db.SaveChangesAsync();
 
     }
