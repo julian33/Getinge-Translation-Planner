@@ -8,7 +8,6 @@
 <PageTitle>Crowdin example</PageTitle>
 
 
-{
     <h1>Crowdin example</h1>
     <section>
         <h2>1. GetTargetLanguagesAsync</h2>
@@ -33,13 +32,13 @@
     <section>
         <h2>2. SendSourceDocumentAsync</h2>
         <InputFile OnChange="OnFileSelected" />
-        <button @onclick="Send" >Send</button>
+        <button @onclick="Send" disabled="@(_file is null || _selected.Count == 0 || _busy)">Send</button>
             <p class="result">Crowdin file id: <b>@_fileId</b></p>
     </section>
 
     <section>
         <h2>3. GetStatusAsync</h2>
-        <button @onclick="GetStatus">Get status</button>
+        <button @onclick="GetStatus" disabled="@(_fileId == 0 || _busy)">Get status</button>
 
         @if (_status is not null)
         {
@@ -76,7 +75,7 @@
     {
         <pre class="@(_isError ? "message error" : "message")">@_message</pre>
     }
-}
+
 
 @code {
     private IReadOnlyList<string>? _languages;
