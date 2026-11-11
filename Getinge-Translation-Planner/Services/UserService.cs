@@ -37,7 +37,7 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        var deleted = await db.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
+        var deleted = await db.Users.Where(u => u.UserId == userId).ExecuteDeleteAsync();
         
         return deleted > 0; // false if no user with the userId existed
     }
@@ -51,7 +51,7 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        if (!await db.Users.AnyAsync(u => u.Id == userId)) {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
         }
 
