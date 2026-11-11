@@ -2,7 +2,7 @@
 
 #nullable disable
 
-namespace Gettinge_Translation_Planner.Migrations
+namespace Getinge_Translation_Planner.Migrations
 {
     /// <inheritdoc />
     public partial class InitialCreate : Migration
