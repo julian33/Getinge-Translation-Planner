@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
-using Gettinge_Translation_Planner.Model;
+using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore.Query.Internal;
 
-namespace Gettinge_Translation_Planner.Data;
+namespace Getinge_Translation_Planner.Data;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
@@ -37,7 +37,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         e.HasOne(x => x.User)
         .WithMany()
         .HasForeignKey(x => x.UserId)
-        .OnDelete(DeleteBehavior.SetNull);
+        .OnDelete(DeleteBehavior.SetNull); // Skal en bruger der har items kunne slettes? Hvis ikke skal dette så ikke se anderledes ud?
     });
 
     b.Entity<TranslationTask>(e =>
