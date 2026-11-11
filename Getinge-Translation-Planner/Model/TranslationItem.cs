@@ -1,4 +1,4 @@
-using Gettinge_Translation_Planner.Model;
+using Getinge_Translation_Planner.Model;
 using Microsoft.Extensions.Configuration.UserSecrets;
 public class TranslationItem
 {

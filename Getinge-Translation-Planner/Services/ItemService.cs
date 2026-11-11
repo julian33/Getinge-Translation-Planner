@@ -2,7 +2,7 @@ using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
 
-namespace Gettinge_Translation_Planner.Services;
+namespace Getinge_Translation_Planner.Services;
 
 public class ItemService(IDbContextFactory<AppDbContext> factory)
 {
@@ -24,7 +24,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        if (!await db.Users.AnyAsync(u => u.Id == userId)) {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
         }
 
@@ -66,7 +66,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
             throw new KeyNotFoundException($"item with id: '{itemId}' does not exist");
         }
 
-        if (!await db.Users.AnyAsync(u => u.Id == userId)) {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
         }
 
