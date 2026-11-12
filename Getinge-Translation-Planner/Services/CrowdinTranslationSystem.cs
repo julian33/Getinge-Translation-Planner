@@ -3,8 +3,7 @@ using Crowdin.Api.ProjectsGroups;
 using Crowdin.Api.SourceFiles;
 using Crowdin.Api.Translations;
 
-
-namespace Getinge_Translation_Planner.services;
+namespace Getinge_Translation_Planner.Services;
 public class CrowdinTranslationSystem : ITranslationSystem
 {
     private readonly CrowdinApiClient _client; 

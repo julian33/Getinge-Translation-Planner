@@ -1,10 +1,8 @@
 using Getinge_Translation_Planner.Components;
 using Getinge_Translation_Planner.Data;
-using Getinge_Translation_Planner.services;
-using Getinge_Translation_Planner.DataModels;
+using Getinge_Translation_Planner.Services;
 using Microsoft.EntityFrameworkCore;
 using Crowdin.Api;
-using Getinge_Translation_Planner.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 

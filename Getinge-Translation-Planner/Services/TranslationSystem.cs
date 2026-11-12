@@ -1,4 +1,4 @@
-namespace Getinge_Translation_Planner.services;
+namespace Getinge_Translation_Planner.Services;
 
 /// <summary>
 /// Everything the app needs from a translation system. The domain core and the scheduler
