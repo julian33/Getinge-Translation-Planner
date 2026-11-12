@@ -2,6 +2,7 @@ using Crowdin.Api;
 using Crowdin.Api.ProjectsGroups;
 using Crowdin.Api.SourceFiles;
 using Crowdin.Api.Translations;
+using Getinge_Translation_Planner.DataModels;
 
 namespace Getinge_Translation_Planner.Services;
 public class CrowdinTranslationSystem : ITranslationSystem
