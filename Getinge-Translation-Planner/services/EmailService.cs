@@ -1,4 +1,4 @@
-namespace Getinge_Translation_Planner.Services;
+namespace Getinge_Translation_Planner.services;
 
 using Getinge_Translation_Planner.DataModels;
 using MailKit.Net.Smtp;
