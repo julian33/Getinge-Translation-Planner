@@ -25,3 +25,4 @@ public class UserRole
     public int RoleId { get; set; }     // FK + del af PK
     public Role Role { get; set; } = null!;
 }
+

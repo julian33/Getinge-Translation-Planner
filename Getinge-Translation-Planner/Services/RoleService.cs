@@ -22,16 +22,13 @@ public class RoleService
         [3] = new() { Permission.EditProject }                                                       // Student
     };
 
-    public async  Task<bool> Can(User user, Permission p)
+    public async  Task<bool> CanAsync(User user, Permission p) //checks if the user has permission. 
     {
         List<Role> roles = await GetUserRolesAsync(user.UserId);
         return roles.Any(r => _permissions.TryGetValue(r.RoleId, out var set) && set.Contains(p));
     }
-
-    public async Task<List<Role>> GetUserRolesAsync(int userId)
+    public async Task<List<Role>> GetUserRolesAsync(int userId) //gets a list of the users roles. 
     {
-    
-
         List<Role> roles = await db.UserRoles
         .Where(ur => ur.UserId == userId)
         .Join(db.Roles,

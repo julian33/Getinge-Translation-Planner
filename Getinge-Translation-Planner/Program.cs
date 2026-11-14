@@ -16,6 +16,7 @@ builder.Services.AddRazorComponents()
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<CurrentUserService>();
+builder.Services.AddScoped<RoleService>();
 
 var app = builder.Build();
 

@@ -4,6 +4,9 @@
 @using Getinge_Translation_Planner.Model
 @using Microsoft.AspNetCore.Components.Forms
 @inject UserService UserService
+@inject NavigationManager Nav
+@inject RoleService RoleService
+@inject CurrentUserService CurrentUserService
 
 <pagetitle>Test</pagetitle>
 <h1>testSite</h1>
@@ -23,18 +26,27 @@
 </EditForm>
 
 @code {
-private string username = "";
-private int selectedRoleId;
-private List<Role> roles = [];
 
-private async Task CreateUser()
+    private string username = "";
+    private int selectedRoleId;
+    private List<Role> roles = [];
+
+    private async Task CreateUser()
     {
-      var user = await UserService.CreateUserAsync(username);
-      await UserService.AssignRoleAsync(user.UserId, selectedRoleId);
+        var user = await UserService.CreateUserAsync(username);
+        await UserService.AssignRoleAsync(user.UserId, selectedRoleId);
     }
 
-protected override async Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync()
     {
+        User? user = CurrentUserService.CurrentUser;
+
+        if(!await RoleService.CanAsync(user, Permission.ManageUsers) || user == null) //Can user access page? 
+        {
+            Nav.NavigateTo("/", forceLoad: false);
+            return; 
+        }
+
         roles = await UserService.GetRolesAsync();
     }
 }

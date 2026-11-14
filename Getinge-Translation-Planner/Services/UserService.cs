@@ -69,8 +69,14 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId)) 
+        {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
+        }
+
+        if (!await db.Roles.AnyAsync(r => r.RoleId == roleId))
+        {
+            throw new KeyNotFoundException($"role with id: '{roleId}' does not exist");
         }
 
         if (await db.UserRoles.AnyAsync(userRole => userRole.UserId == userId && userRole.RoleId == roleId)) return; // return if user role entry already exists 

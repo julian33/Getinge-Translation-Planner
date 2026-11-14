@@ -77,6 +77,14 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Name = "Admin"
+                        });
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
@@ -92,6 +100,13 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("UserRoles");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            RoleId = 1
+                        });
                 });
 
             modelBuilder.Entity("TranslationItem", b =>
