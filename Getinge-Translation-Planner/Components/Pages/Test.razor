@@ -12,8 +12,14 @@
 <h1>testSite</h1>
 
 <EditForm Model="this" OnSubmit="CreateUser" FormName="createUser">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
     <label for="username">Username:</label>
     <InputText id="username" @bind-Value="username" />
+
+    <label for="email">Email:</label>
+    <InputText id="email" @bind-Value="email" />
 
     <InputSelect @bind-Value="selectedRoleId">
         @foreach (var Role in roles)
@@ -28,12 +34,13 @@
 @code {
 
     private string username = "";
+    private string email = "";
     private int selectedRoleId;
     private List<Role> roles = [];
 
     private async Task CreateUser()
     {
-        var user = await UserService.CreateUserAsync(username);
+        var user = await UserService.CreateUserAsync(username, email);
         await UserService.AssignRoleAsync(user.UserId, selectedRoleId);
     }
 

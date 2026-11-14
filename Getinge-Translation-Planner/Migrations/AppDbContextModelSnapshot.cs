@@ -70,6 +70,10 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Property<DateTime>("CreateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -83,6 +87,7 @@ namespace Getinge_Translation_Planner.Migrations
                         {
                             UserId = 1,
                             CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "admin@administrator.dk",
                             Name = "Admin"
                         });
                 });

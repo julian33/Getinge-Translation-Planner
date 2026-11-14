@@ -2,6 +2,7 @@ using System.Data.Common;
 using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Query.Internal;
 
 namespace Getinge_Translation_Planner.Services;
 
@@ -21,15 +22,25 @@ public static class RoleNames
 
 public class UserService(IDbContextFactory<AppDbContext> factory)
 {
-    public async Task<User> CreateUserAsync(string name)
+    public async Task<User> CreateUserAsync(string name, string email)
     {
         if (string.IsNullOrWhiteSpace(name)) {
             throw new ArgumentException("a name must be given to create user", nameof(name));
         }
 
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            throw new ArgumentException("a user must have an email.");
+        }
+
+        if (!email.Contains("@"))
+        {
+            throw new ArgumentException("invalid email");
+        }
+
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        var user = new User { Name = name.Trim(), CreateTime = DateTime.UtcNow };
+        var user = new User { Name = name.Trim(), Email = email, CreateTime = DateTime.UtcNow };
         db.Users.Add(user);
 
         await db.SaveChangesAsync();

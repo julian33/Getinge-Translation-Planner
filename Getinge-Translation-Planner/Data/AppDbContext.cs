@@ -16,7 +16,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     b.Entity<User>().HasKey(u => u.UserId);
 
     b.Entity<User>().HasData(
-        new User {UserId = 1, Name = "Admin", CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, DateTimeKind.Utc)}
+        new User {UserId = 1, Name = "Admin",Email = "admin@administrator.dk", CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, DateTimeKind.Utc)}
     );
 
     b.Entity<Role>().HasKey(r => r.RoleId);
