@@ -1,6 +1,10 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Globalization;
 
 namespace Getinge_Translation_Planner.Services;
 
@@ -78,12 +82,80 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
             ItemId = itemId,
             UserId = userId,
             PostTime = DateTime.UtcNow,
-            Deadline = deadline.ToUniversalTime() // store deadline in UTC to avoid timezone issues
-};
+            Deadline = deadline.ToUniversalTime(), // store deadline in UTC to avoid timezone issues
+            Status = TranslationStatus.Created
+            };
+
         db.Set<TranslationTask>().Add(task);
 
         await db.SaveChangesAsync();
 
         return task;
+    }
+
+    // Function that takes a date and a quota and checks whether the quota for the week is already filled. 
+    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, TranslationItem item)
+    {
+
+        //Guard to check if operation is larger than
+        if (item.WordCount > Quota){throw new InvalidOperationException("Item is larger than the weekly quota.");}
+
+        await using var db = await factory.CreateDbContextAsync(); // new db context
+        var listOfTasks = new List<TranslationTask>();
+        var dbListOfTasks = await db.TranslationTask.Include(t => t.TranslationItem).ToListAsync();
+
+        CultureInfo myCI = new CultureInfo("en-US"); //Establish calendar for getting week number
+        Calendar myCal = myCI.Calendar;
+
+        //calendar rules (Danish)
+        var myCWR = CalendarWeekRule.FirstFourDayWeek;
+        var myFirstDOW = DayOfWeek.Monday;
+
+        dbListOfTasks.ForEach(item =>
+        {
+            if ( item.Deadline.Year == CurrdateTime.Year &&
+            myCal.GetWeekOfYear(item.Deadline, myCWR, myFirstDOW) == 
+            myCal.GetWeekOfYear(CurrdateTime, myCWR, myFirstDOW))
+            {
+            listOfTasks.Add(item);
+            }
+        });
+
+        int countOfWords = 0;
+
+        listOfTasks.ForEach(item => 
+        countOfWords += item.TranslationItem.WordCount
+        );
+
+        return countOfWords + item.WordCount >= Quota;
+    }
+
+    public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item)
+    {
+        if (!await IsQuotaMetAsync(dateTime, quota, item))
+        {
+            return dateTime;
+        }
+
+        // days until next Monday (0 if already Monday)
+        int daysToMonday = ((int)DayOfWeek.Monday - (int)dateTime.DayOfWeek + 7) % 7;
+        dateTime = dateTime.AddDays(daysToMonday);
+
+        while (await IsQuotaMetAsync(dateTime, quota, item))
+        {
+            dateTime = dateTime.AddDays(7);
+        }
+        return dateTime;
+    }
+
+    public async Task<bool> QueueTranlslation(TranslationTask task, int quota)
+    {
+        if (await IsQuotaMetAsync(task.Deadline, quota, task.TranslationItem))
+        {
+            return false;
+        }
+    
+        task.Status = TranslationStatus.Pending;
+        return true;
     }
 }
