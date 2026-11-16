@@ -80,8 +80,7 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        if (!await db.Users.AnyAsync(u => u.UserId == userId)) 
-        {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
         }
 

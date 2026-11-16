@@ -55,7 +55,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         e.HasOne(x => x.User)
         .WithMany()
         .HasForeignKey(x => x.UserId)
-        .OnDelete(DeleteBehavior.SetNull);
+        .OnDelete(DeleteBehavior.SetNull); // Skal en bruger der har items kunne slettes? Hvis ikke skal dette så ikke se anderledes ud?
     });
 
     b.Entity<TranslationTask>(e =>
