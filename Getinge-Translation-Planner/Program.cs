@@ -16,6 +16,8 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddScoped<UserService>();
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddScoped<CurrentUserService>();
+builder.Services.AddScoped<RoleService>();
 
 // Add services to the container.
 builder.Services.AddHttpClient<ITranslationSystem, CrowdinTranslationSystem>();

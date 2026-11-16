@@ -40,6 +40,23 @@ namespace Getinge_Translation_Planner.Migrations
                         .IsUnique();
 
                     b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = 1,
+                            RoleName = "Admin"
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            RoleName = "Coordinator"
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            RoleName = "Requester"
+                        });
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
@@ -53,6 +70,10 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Property<DateTime>("CreateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -60,6 +81,15 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "admin@administrator.dk",
+                            Name = "Admin"
+                        });
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
@@ -75,6 +105,13 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("UserRoles");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            RoleId = 1
+                        });
                 });
 
             modelBuilder.Entity("TranslationItem", b =>

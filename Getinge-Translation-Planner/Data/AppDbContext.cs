@@ -12,7 +12,21 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder b)
     {   
+
+    b.Entity<User>().HasKey(u => u.UserId);
+
+    b.Entity<User>().HasData(
+        new User {UserId = 1, Name = "Admin",Email = "admin@administrator.dk", CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, DateTimeKind.Utc)}
+    );
+
     b.Entity<Role>().HasKey(r => r.RoleId);
+
+    b.Entity<Role>().HasData(
+        new Role { RoleId = 1, RoleName = "Admin" },
+        new Role { RoleId = 2, RoleName = "Coordinator" },
+        new Role { RoleId = 3, RoleName = "Requester" }
+    );
+
     b.Entity<Role>().HasIndex(r => r.RoleName).IsUnique();
 
     b.Entity<UserRole>(e =>
@@ -28,6 +42,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
          .WithMany(r => r.UserRoles)
          .HasForeignKey(x => x.RoleId)
          .OnDelete(DeleteBehavior.Restrict);          // a role in use can't be deleted
+
+        e.HasData(
+            new UserRole {UserId = 1, RoleId = 1} // 1 = admin user
+        );
     });
 
     b.Entity<TranslationItem>(e =>

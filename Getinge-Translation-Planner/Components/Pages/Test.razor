@@ -1,0 +1,59 @@
+@page "/test"
+@rendermode InteractiveServer
+@using Getinge_Translation_Planner.Services
+@using Getinge_Translation_Planner.Model
+@using Microsoft.AspNetCore.Components.Forms
+@inject UserService UserService
+@inject NavigationManager Nav
+@inject RoleService RoleService
+@inject CurrentUserService CurrentUserService
+
+<pagetitle>Test</pagetitle>
+<h1>testSite</h1>
+
+<EditForm Model="this" OnSubmit="CreateUser" FormName="createUser">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <label for="username">Username:</label>
+    <InputText id="username" @bind-Value="username" />
+
+    <label for="email">Email:</label>
+    <InputText id="email" @bind-Value="email" />
+
+    <InputSelect @bind-Value="selectedRoleId">
+        @foreach (var Role in roles)
+        {
+            <option value="@Role.RoleId">@Role.RoleName</option>
+        }
+    </InputSelect>
+
+    <button type="submit">Create user</button>
+</EditForm>
+
+@code {
+
+    private string username = "";
+    private string email = "";
+    private int selectedRoleId;
+    private List<Role> roles = [];
+
+    private async Task CreateUser()
+    {
+        var user = await UserService.CreateUserAsync(username, email);
+        await UserService.AssignRoleAsync(user.UserId, selectedRoleId);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        User? user = CurrentUserService.CurrentUser;
+
+        if(!await RoleService.CanAsync(user, Permission.ManageUsers) || user == null) //Can user access page? 
+        {
+            Nav.NavigateTo("/", forceLoad: false);
+            return; 
+        }
+
+        roles = await UserService.GetRolesAsync();
+    }
+}

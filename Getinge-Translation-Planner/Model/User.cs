@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace Getinge_Translation_Planner.Model;
 
 public class User
@@ -6,6 +8,7 @@ public class User
     public string Name { get; set; } = "";
     public DateTime CreateTime { get; set; }
 
+    public string Email {get; set;} = "";
     public List<UserRole> UserRoles { get; set; } = [];
 }
 
@@ -25,3 +28,4 @@ public class UserRole
     public int RoleId { get; set; }     // FK + del af PK
     public Role Role { get; set; } = null!;
 }
+
