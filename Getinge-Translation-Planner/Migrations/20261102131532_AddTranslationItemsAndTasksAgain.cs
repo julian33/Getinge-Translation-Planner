@@ -4,7 +4,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace Gettinge_Translation_Planner.Migrations
+namespace Getinge_Translation_Planner.Migrations
 {
     /// <inheritdoc />
     public partial class AddTranslationItemsAndTasksAgain : Migration
