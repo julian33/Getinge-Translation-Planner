@@ -1,0 +1,183 @@
+@page "/tasks"
+@inject TaskService TaskService
+@inject RoleService RoleService
+@inject CurrentUserService CurrentUserService
+@inject NavigationManager Nav
+
+<PageTitle>Tasks View</PageTitle>
+<h1>Tasks View</h1>
+
+<table class="table table-bordered">
+
+    <thead>
+        <tr>
+            @foreach (var col in Columns)
+            {
+                <th role="button" @onclick="() => SortBy(col.Field)">@col.Header @Arrow(col.Field)</th>
+            }
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var row in rows)
+        {
+            <tr>
+                @foreach (var col in Columns)
+                {
+                    var cell = new Cell(row.ItemId, row.UserId, col.Field);
+                    <td class="@CellClass(cell)" title="@(cell == resultCell ? resultMessage : null)"
+                        
+                        @ondblclick="() => StartEdit(cell, row, col)">
+                        @if (cell == editing)
+                        {
+                            <input class="form-control form-control-sm" @ref="editInput"
+                                   @bind="editValue" @bind:event="oninput"
+                                   @onkeydown="OnEditKeyDown" @onblur="() => editing = null" />
+                        }
+                        else
+                        {
+                            @Display(col.Value(row))
+                        }
+
+                    </td>
+                }
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (rows.Count == 0)
+{
+    <p>No tasks in the database.</p>
+}
+
+@if (resultCell is not null && !resultOk)
+{
+    <p class="text-danger">Could not save: @resultMessage</p>
+}
+
+@code {
+    private record Column(string Field, string Header, Func<TaskRow, object> Value, bool Editable);
+    private record struct Cell(int ItemId, int UserId, string Field);
+
+    private static readonly Column[] Columns =
+    [
+        new(nameof(TaskRow.ItemDescription), "Item", r => r.ItemDescription, true),
+        new(nameof(TaskRow.SourceLanguage), "Source language", r => r.SourceLanguage, true),
+        new(nameof(TaskRow.Language), "Target language", r => r.Language, true),
+        new(nameof(TaskRow.WordCount), "Words", r => r.WordCount, true),
+        new(nameof(TaskRow.Version), "Version", r => r.Version, true),
+        new(nameof(TaskRow.UserName), "Requested by", r => r.UserName, false),
+        new(nameof(TaskRow.PostTime), "Created", r => r.PostTime, false),
+        new(nameof(TaskRow.Deadline), "Deadline", r => r.Deadline, true),
+    ];
+
+    private List<TaskRow> rows = [];
+    private string sortField = nameof(TaskRow.Deadline);
+    private bool sortDescending;
+
+    private Cell? editing;                 // the cell currently being edited
+    private string editValue = "";
+    private ElementReference editInput;
+    private bool focusEditInput;
+
+    private Cell? resultCell;              // the last saved cell, coloured green/red until the next action
+    private bool resultOk;
+    private string? resultMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = CurrentUserService.CurrentUser;
+
+        if (user is null || !await RoleService.CanAsync(user, Permission.ViewAllProjects)) // coordinators and admins only
+        {
+            Nav.NavigateTo("/");
+            return;
+        }
+
+        await LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusEditInput)
+        {
+            focusEditInput = false;
+            await editInput.FocusAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        rows = await TaskService.GetTasksAsync();
+        ApplySort();
+    }
+
+    private void SortBy(string field)
+    {
+        ClearResult();
+        editing = null;
+        sortDescending = sortField.Equals(field, StringComparison.OrdinalIgnoreCase) && !sortDescending; // clicking the same header again flips the order
+        sortField = field;
+        ApplySort();
+    }
+
+    private void ApplySort()
+    {
+        var value = Columns.First(
+            c => c.Field.Equals(sortField, StringComparison.OrdinalIgnoreCase)
+        ).Value;
+
+        rows = sortDescending ? rows.OrderByDescending(value).ToList() : rows.OrderBy(value).ToList();
+    }
+
+    private void StartEdit(Cell cell, TaskRow row, Column col)
+    {
+        if (!col.Editable) return;
+
+        ClearResult();
+        editing = cell;
+        editValue = Display(col.Value(row));
+        focusEditInput = true;
+    }
+
+    private async Task OnEditKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key.Equals("Enter", StringComparison.OrdinalIgnoreCase)) await SaveAsync();
+        else if (e.Key.Equals("Escape", StringComparison.OrdinalIgnoreCase)) editing = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is not Cell cell) return;
+
+        editing = null;
+        resultCell = cell;
+
+        try
+        {
+            await TaskService.UpdateFieldAsync(cell.ItemId, cell.UserId, cell.Field, editValue);
+            resultOk = true;
+            resultMessage = null;
+            await LoadAsync(); // item fields are shared, so other rows may have changed too
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException)
+        {
+            resultOk = false;
+            resultMessage = ex.Message;
+        }
+    }
+
+    private void ClearResult()
+    {
+        resultCell = null;
+        resultMessage = null;
+    }
+
+    private string CellClass(Cell cell) => cell != resultCell ? "" : resultOk ? "table-success" : "table-danger";
+
+    private string Arrow(string field) => !sortField.Equals( field, StringComparison.OrdinalIgnoreCase) ? "" : sortDescending ? "▼" : "▲";
+
+    private static string Display(object value) =>
+        value is DateTime date ? date.ToLocalTime().ToString(TaskService.DateFormat, System.Globalization.CultureInfo.InvariantCulture) : value.ToString() ?? "";
+}
