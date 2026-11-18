@@ -7,14 +7,14 @@ using Getinge_Translation_Planner.DataModels;
 namespace Getinge_Translation_Planner.Services;
 
 public record TranslationFile(
-    long        Id, 
-    string      Name, 
-    string?     Title, 
-    string      Type, 
-    long?       DirectoryId);
+    long Id,
+    string Name,
+    string? Title,
+    string Type,
+    long? DirectoryId);
 public class CrowdinTranslationSystem : ITranslationSystem
 {
-    private readonly CrowdinApiClient _client; 
+    private readonly CrowdinApiClient _client;
     private readonly HttpClient _http;
 
     /// <summary>
@@ -26,12 +26,30 @@ public class CrowdinTranslationSystem : ITranslationSystem
     {
         _client = client;
         _http = http;
-    } 
+    }
 
-        public async Task<IReadOnlyList<string>> GetTargetLanguagesAsync(int projectId)
+    public async Task<IReadOnlyList<string>> GetTargetLanguagesAsync(long projectId)
     {
         var project = await _client.ProjectsGroups.GetProject<Project>(projectId);
         return project.TargetLanguageIds;
+    }
+
+    /// <summary>
+    /// Gets a list of all projects in the Crowdin account.
+    /// </summary>
+    /// <returns>A list of <see cref="TranslationProject"/> records.</returns>
+    public async Task<IReadOnlyList<TranslationProject>> GetProjectsAsync()
+    {
+        const int limit = 500;
+        var projects = new List<TranslationProject>();
+
+        for (int offset = 0; ; offset += limit)
+        {
+            var page = await _client.ProjectsGroups.ListProjects<ProjectBase>(limit: limit, offset: offset);
+            projects.AddRange(page.Data.Select(p => new TranslationProject(p.Id, p.Name)));
+            if (page.Data.Count < limit) break;
+        }
+        return projects;
     }
 
     /// <summary>
@@ -42,7 +60,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// <param name="targetLanguages"></param>
     /// <param name="projectId"></param>
     /// <returns>The crowdin file ID</returns>
-    public async Task<long> SendSourceDocumentAsync(int projectId, Stream content, string fileName, IEnumerable<string> targetLanguages)
+    public async Task<long> SendSourceDocumentAsync(long projectId, Stream content, string fileName, IEnumerable<string> targetLanguages)
     {
         var wanted = targetLanguages.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var all = await GetTargetLanguagesAsync(projectId);
@@ -72,7 +90,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// <param name="externalFileId"></param>
     /// <param name="projectId"></param>
     /// <returns>A list of status records.</returns>
-    public async Task<IReadOnlyList<TranslationLanguageStatus>> GetStatusAsync(long externalFileId, int projectId)
+    public async Task<IReadOnlyList<TranslationLanguageStatus>> GetStatusAsync(long externalFileId, long projectId)
     {
         var page = await _client.TranslationStatus.GetFileProgress(projectId, externalFileId, limit: 500);
 
@@ -89,7 +107,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// <param name="projectId"></param>
     /// <returns>The translated file as a stream.</returns>
     /// <exception cref="InvalidOperationException"></exception>
-    public async Task<Stream> DownloadTranslationAsync(long externalFileId, string languageId, int projectId)
+    public async Task<Stream> DownloadTranslationAsync(long externalFileId, string languageId, long projectId)
     {
         // Crowdin builds the translated file and returns a short-lived download link.
         var build = await _client.Translations.BuildProjectFileTranslation(projectId, externalFileId,
@@ -105,26 +123,26 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// <param name="externalFileId"></param>
     /// <param name="projectId"></param>
     /// <returns></returns>
-    public Task DeleteAsync(long externalFileId, int projectId) =>
+    public Task DeleteAsync(long externalFileId, long projectId) =>
         _client.SourceFiles.DeleteFile(projectId, externalFileId);
 
-    public async Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync(int projectId)
-{
-    const int limit = 500;
-    var files = new List<TranslationFile>();
-
-    for (int offset = 0; ; offset += limit)
+    public async Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync(long projectId)
     {
-        var page = await _client.SourceFiles.ListFiles<FileCollectionResource>(
-            projectId, limit: limit, offset: offset);
+        const int limit = 500;
+        var files = new List<TranslationFile>();
 
-        files.AddRange(page.Data.Select(f =>
-            new TranslationFile(f.Id, f.Name, f.Title, f.Type.ToString(), f.DirectoryId)));
+        for (int offset = 0; ; offset += limit)
+        {
+            var page = await _client.SourceFiles.ListFiles<FileCollectionResource>(
+                projectId, limit: limit, offset: offset);
 
-        if (page.Data.Count < limit) break;
+            files.AddRange(page.Data.Select(f =>
+                new TranslationFile(f.Id, f.Name, f.Title, f.Type.ToString(), f.DirectoryId)));
+
+            if (page.Data.Count < limit) break;
+        }
+        return files;
     }
-    return files;
-}
     // Crowdin rejects duplicate file names, so the same catalog document ordered twice would fail.
     private static string MakeUniqueName(string fileName) =>
         $"{Path.GetFileNameWithoutExtension(fileName)}_{DateTime.UtcNow:yyyyMMddHHmmss}{Path.GetExtension(fileName)}";

@@ -67,6 +67,9 @@ namespace Getinge_Translation_Planner.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("ItemId"));
 
+                    b.Property<long?>("ExternalProjectId")
+                        .HasColumnType("bigint");
+
                     b.Property<string>("ItemDescription")
                         .IsRequired()
                         .HasColumnType("text");
@@ -110,8 +113,8 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Property<long?>("ExternalFileId")
                         .HasColumnType("bigint");
 
-                    b.Property<int?>("ExternalProjectId")
-                        .HasColumnType("integer");
+                    b.Property<long?>("ExternalProjectId")
+                        .HasColumnType("bigint");
 
                     b.Property<DateTime>("PostTime")
                         .HasColumnType("timestamp with time zone");
