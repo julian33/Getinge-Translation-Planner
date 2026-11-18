@@ -5,6 +5,7 @@ using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Globalization;
+using Microsoft.AspNetCore.Routing.Constraints;
 
 namespace Getinge_Translation_Planner.Services;
 
@@ -15,7 +16,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     // Function that creates a new translation item and saves it to the database.
     // </summary>
     public async Task<TranslationItem> CreateItemAsync(
-        int userId, string itemDescription, string language, string sourceLanguage, int wordCount, string version)
+        int userId, string itemDescription, string language, string sourceLanguage, int wordCount, string version, byte[] content, string fileName)
     {
         if (string.IsNullOrWhiteSpace(itemDescription)) {
             throw new ArgumentException("a description must be given to create item", nameof(itemDescription));
@@ -26,8 +27,18 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         if (string.IsNullOrWhiteSpace(sourceLanguage)) {
             throw new ArgumentException("a source language must be given", nameof(sourceLanguage));
         }
+
         if (wordCount <= 0) {
             throw new ArgumentOutOfRangeException(nameof(wordCount), "word count must be greater than 0");
+        }
+
+        if (string.IsNullOrWhiteSpace(fileName)) {
+            throw new ArgumentException("a file name must be given", nameof(fileName));
+        }
+
+        if (content is null || content.Length == 0)
+        {
+            throw new ArgumentException("A file is not given", nameof(content));
         }
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
@@ -42,7 +53,12 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
             Language = language.Trim(),
             SourceLanguage = sourceLanguage.Trim(),
             WordCount = wordCount,
-            Version = version?.Trim() ?? ""
+            Version = version?.Trim() ?? "",
+            FileName = fileName.Trim(),
+            File = new TranslationItemFile
+            {
+                FileContent = content
+            }
         };
 
         db.Set<TranslationItem>().Add(item); // adds new item to the db context, not saved to the database
@@ -166,13 +182,24 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     public async Task<bool> QueueTranslation(TranslationTask task, int quota)
     {   
         await using var db = await factory.CreateDbContextAsync(); // new db context
-        if (await IsQuotaMetAsync(task.Deadline, quota, task.TranslationItem))
+
+        var item = await db.TranslationItem.AsNoTracking()
+        .FirstOrDefaultAsync(i => i.ItemId == task.ItemId)
+        ?? throw new KeyNotFoundException($"item with id: '{task.ItemId}' does not exist"); 
+
+
+        if (await IsQuotaMetAsync(task.Deadline, quota, item))
         {
             return false;
         }
+
+        // Update the status of the task to Pending in the database
+        await db.TranslationTask
+        .Where(t => t.ItemId == task.ItemId && t.UserId == task.UserId)
+        .ExecuteUpdateAsync(s => s.SetProperty(t => t.Status, TranslationStatus.Pending));
+
+        // Update the status of the task object in memory to Pending
         task.Status = TranslationStatus.Pending;
-        db.TranslationTask.Update(task);
-        await db.SaveChangesAsync();
         return true;
     }
 

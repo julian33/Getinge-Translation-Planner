@@ -58,6 +58,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         .WithMany()
         .HasForeignKey(x => x.UserId)
         .OnDelete(DeleteBehavior.SetNull); // Skal en bruger der har items kunne slettes? Hvis ikke skal dette så ikke se anderledes ud?
+
+        e.HasOne(x => x.File)
+        .WithOne()
+        .HasForeignKey<TranslationItemFile>(f => f.ItemId)
+        .OnDelete(DeleteBehavior.Cascade);
     });
 
     b.Entity<TranslationTask>(e =>

@@ -12,6 +12,14 @@ public class TranslationItem
     public string SourceLanguage { get; set; } = "";
     public int WordCount { get; set; }
     public string Version { get; set; } = "";
+    public string FileName {get; set; } = "";
+    public TranslationItemFile? File { get; set; }
+}
+
+public class TranslationItemFile
+{
+    public int ItemId { get; set; }
+    public byte[] FileContent { get; set; } = [];
 }
 
 public class TranslationTask
