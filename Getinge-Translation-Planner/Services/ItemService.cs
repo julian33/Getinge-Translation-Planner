@@ -10,6 +10,10 @@ namespace Getinge_Translation_Planner.Services;
 
 public class ItemService(IDbContextFactory<AppDbContext> factory)
 {
+
+    // <summary>
+    // Function that creates a new translation item and saves it to the database.
+    // </summary>
     public async Task<TranslationItem> CreateItemAsync(
         int userId, string itemDescription, string language, string sourceLanguage, int wordCount, string version)
     {
@@ -48,7 +52,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         return item;
     }
 
-
+//<summary>
+// Function that deletes a translation item from the database. Returns true if the item was deleted, false if no item with the given itemId existed. 
+//</summary>
     public async Task<bool> DeleteItemAsync(int itemId)
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
