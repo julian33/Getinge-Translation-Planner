@@ -1,10 +1,12 @@
 @page "/Coordinator"
 
 <div style="display: flex; height: 100vh;">
-    
+
     <!-- Left side -->
-    <div style=" display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; flex-direction: column;">
+    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
         <h1>Calender</h1>
+        <CalenderPicker @bind-SelectedDate="selectedDate" />
+        <p>Selected: @selectedDate.ToString("dd-MM-yyyy")</p>
         <h2>Daily Quota</h2>
     </div>
 
@@ -19,3 +21,7 @@
     </div>
 
 </div>
+
+@code {
+    private DateTime selectedDate = DateTime.Today;
+}

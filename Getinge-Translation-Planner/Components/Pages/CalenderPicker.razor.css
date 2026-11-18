@@ -1,0 +1,8 @@
+.calendar { max-width: 320px; }
+.calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.day-name { text-align: center; font-weight: 600; font-size: 0.8rem; }
+.day { padding: 6px 0; border: 1px solid #ddd; background: white; border-radius: 4px; cursor: pointer; }
+.day:hover { background: #eef; }
+.day.today { border-color: #0d6efd; }
+.day.selected { background: #0d6efd; color: white; }
