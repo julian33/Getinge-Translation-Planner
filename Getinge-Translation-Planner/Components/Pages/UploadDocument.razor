@@ -1,6 +1,13 @@
 @page "/UploadDocument"
 @rendermode InteractiveServer
 
+@inject ItemService ItemService
+@inject CurrentUserService CurrentUser
+@inject ITranslationSystem TranslationSystem
+
+@using Getinge_Translation_Planner.Model
+@using Getinge_Translation_Planner.Services
+
 <div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
 
     <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
@@ -16,11 +23,10 @@
     <h1 style="margin-bottom: 20px;">Select Target Language</h1>
     <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
         <option value="">Select An Option</option>
-        <option value="German">German</option>
-        <option value="French">French</option>
-        <option value="Spanish">Spanish</option>
-        <option value="Swedish">Swedish</option>
-        <option value="Danish">Danish</option>
+        @foreach (var language in AvailableLanguages)
+        {
+            <option value="@language">@language</option>
+        }
     </select>
 
     <label>Choose Submition Date:</label>
@@ -35,6 +41,14 @@
 @code{
     private IBrowserFile? UploadedFile;
     private String ErrorMessage = "";
+    private String SelectedLanguage = "";
+    private DateTime? SelectedDate;
+    private IReadOnlyList<String> AvailableLanguages;
+
+    protected override async Task OnInitializedAsync()
+    {
+        AvailableLanguages = await TranslationSystem.GetTargetLanguagesAsync();
+    }
     private void HandleFileUpload(InputFileChangeEventArgs e)
     {
         UploadedFile = e.File;
@@ -49,6 +63,5 @@
         ErrorMessage = "";
     }
 
-    private String SelectedLanguage = "";
-    private DateTime? SelectedDate;
+    
 }

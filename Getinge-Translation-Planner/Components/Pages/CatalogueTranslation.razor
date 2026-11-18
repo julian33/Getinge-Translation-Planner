@@ -1,32 +1,131 @@
 @page "/CatalogueTranslation"
 @rendermode InteractiveServer
+@inject ItemService ItemService
+@inject CurrentUserService CurrentUser
+@inject ITranslationSystem TranslationSystem
+@using Getinge_Translation_Planner.Model
+@using Getinge_Translation_Planner.Services
+
+
 
 <div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
 
     <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
+
     <select @bind="SelectedCatalogue" style="margin-bottom: 50px;">
         <option value="">Select An Option</option>
+
+        @foreach (var item in CatalogueItems)
+        {
+            <option value="@item.ItemId">
+                @item.ItemDescription
+            </option>
+        }
     </select>
 
     <h1 style="margin-bottom: 20px;">Select Target Language</h1>
     <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
         <option value="">Select An Option</option>
-        <option value="German">German</option>
-        <option value="French">French</option>
-        <option value="Spanish">Spanish</option>
-        <option value="Swedish">Swedish</option>
-        <option value="Danish">Danish</option>
+        @foreach (var language in AvailableLanguages)
+        {
+            <option value="@language">@language</option>
+        }
     </select>
 
     <label>Choose Submition Date:</label>
     <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate"/>
 
-    <button>Upload Document For Translation</button>
+    <button @onclick="CreateTranslationTask">
+        Request Translation
+    </button>
+
+    <p>@ErrorMessage</p>
+
+    <!-- for testing purposes will be removed -->
+    <button @onclick="CreateTestItem">
+        Create Test Item
+    </button>   
+
 </div>
 
 
 @code{
-    private String SelectedCatalogue = "";
+    private int SelectedCatalogue;
     private String SelectedLanguage = "";
     private DateTime? SelectedDate;
+    private List<TranslationItem> CatalogueItems = [];
+    private IReadOnlyList<string> AvailableLanguages = [];
+    private string ErrorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        CatalogueItems = await ItemService.GetAllTranslationItemsAsync();
+        AvailableLanguages = await TranslationSystem.GetTargetLanguagesAsync();
+    }
+
+    private async Task CreateTranslationTask()
+    {
+        ErrorMessage = "";
+        if (SelectedCatalogue == 0)
+
+        {
+            ErrorMessage = "Please select an item from the catalogue";
+            return;
+        }
+
+        if (SelectedDate == null)
+        {
+            ErrorMessage = "Please selected a valid deadline";
+            return;
+        }
+
+        if (CurrentUser.CurrentUser == null)
+        {
+            <!-- Should not be able to happen but is there for extra security -->
+            ErrorMessage = "You must be logged in";
+            return;
+        }
+
+        try
+        {
+            await ItemService.ConnectItemToTaskAsync(SelectedCatalogue, CurrentUser.CurrentUser.UserId, SelectedDate.Value);
+
+            ErrorMessage = "Translation Task created!";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+    }
+
+
+    <!-- for testing should be removed later-->
+    private async Task CreateTestItem()
+{
+    if (CurrentUser.CurrentUser == null)
+    {
+        ErrorMessage = "You must be logged in.";
+        return;
+    }
+
+    try
+    {
+        await ItemService.CreateItemAsync(
+            CurrentUser.CurrentUser.UserId,
+            "Test Translation Document",
+            "German",
+            "English",
+            1000,
+            "1.0"
+        );
+
+        CatalogueItems = await ItemService.GetAllTranslationItemsAsync();
+
+        ErrorMessage = "Test item created!";
+    }
+    catch (Exception ex)
+    {
+        ErrorMessage = ex.Message;
+    }
+}   
 }
