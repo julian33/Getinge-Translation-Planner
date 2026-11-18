@@ -1,2 +1,16 @@
 ﻿@inherits LayoutComponentBase
+@using Getinge_Translation_Planner.Services
+@inject CurrentUserService Session
+@inject NavigationManager Nav
+
 @Body
+
+@code {
+    protected override void OnInitialized()
+    {
+        if (!Session.IsLoggedIn())
+        {
+            Nav.NavigateTo("/");
+        }
+    }
+}

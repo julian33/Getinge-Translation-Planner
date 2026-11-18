@@ -2,6 +2,7 @@
 @layout LoginLayout
 @rendermode InteractiveServer
 @inject NavigationManager Navigation
+@inject CurrentUserService Session
 
 <PageTitle>Login</PageTitle>
 
@@ -17,17 +18,23 @@
 @code {
     private String Username = "";
     private String ErrorMessage = "";
-    private void SignInPlaceholder()
+    private async Task SignInPlaceholder()
     {
         if (Username == "user")
         {
+            await Session.LoginAsync(Username);
             Navigation.NavigateTo("/Home");
         }
         else if (Username == "coordinator")
         {
+            await Session.LoginAsync(Username);
             Navigation.NavigateTo("/Coordinator");
         }
-        else
+        else if (Username == "Admin")
+        {
+            await Session.LoginAsync(Username);
+            Navigation.NavigateTo("/Home");
+        }
         {
             ErrorMessage = "Invalid username";
         }
