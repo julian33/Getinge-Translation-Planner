@@ -25,7 +25,7 @@ public class RoleService
     public async  Task<bool> CanAsync(User user, Permission p) //checks if the user has permission. 
     {
         List<Role> roles = await GetUserRolesAsync(user.UserId);
-        return roles.Any(r => _permissions.TryGetValue(r.RoleId, out var set) && set.Contains(p));
+        return roles.Any(r => _permissions.TryGetValue(r.RoleId, out var set) && set.Contains(p)); //boolean expression that checks if the user has the permission.
     }
     public async Task<List<Role>> GetUserRolesAsync(int userId) //gets a list of the users roles. 
     {

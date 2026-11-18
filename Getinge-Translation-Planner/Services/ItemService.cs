@@ -131,8 +131,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         int countOfWords = 0;
 
         listOfTasks.ForEach(task => 
-        countOfWords += task.TranslationItem.WordCount
-        );
+        {
+            countOfWords += task.TranslationItem.WordCount;
+        });
 
         return countOfWords + item.WordCount > Quota;
     }
@@ -156,14 +157,15 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     }
 
     public async Task<bool> QueueTranslation(TranslationTask task, int quota)
-    {
+    {   
+        await using var db = await factory.CreateDbContextAsync(); // new db context
         if (await IsQuotaMetAsync(task.Deadline, quota, task.TranslationItem))
         {
             return false;
         }
-    
         task.Status = TranslationStatus.Pending;
-        
+        db.TranslationTask.Update(task);
+        await db.SaveChangesAsync();
         return true;
     }
 
