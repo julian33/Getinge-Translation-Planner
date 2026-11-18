@@ -1,5 +1,7 @@
 using Getinge_Translation_Planner.Model;
 using Microsoft.Extensions.Configuration.UserSecrets;
+
+namespace Getinge_Translation_Planner.Model;
 public class TranslationItem
 {
     public int ItemId { get; set; }
@@ -20,4 +22,8 @@ public class TranslationTask
     public int UserId {get; set;} 
     public DateTime PostTime { get; set; }
     public DateTime Deadline { get; set; }
+    public TranslationStatus Status {get; set;} = TranslationStatus.Created;
+    public long? ExternalFileId { get; set; }   // sættes når dokumentet er sendt til Crowdin
 }
+
+public enum TranslationStatus {Created, Pending, TranslationStarted, Finished, Failed}
