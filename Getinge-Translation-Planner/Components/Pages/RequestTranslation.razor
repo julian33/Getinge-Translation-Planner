@@ -3,74 +3,166 @@
 @using Getinge_Translation_Planner.Services
 @using Microsoft.AspNetCore.Components.Forms
 
-@inject UserService UserService
-@inject NavigationManager Nav
-@inject RoleService RoleService
-@inject CurrentUserService CurrentUserService
+
+@inject ITranslationSystem TranslationSystem
+
+<PageTitle>Request translation</PageTitle>
 
 <h1>Request translation</h1>
 
 <h2>1. Document</h2>
-
-@* option to select catalogue file or upload new file *@
-
 <div>
-<button @onselect="uploadNewFile">Upload new file</button>
+<button @onclick="uploadNewFile">Upload new file</button>
+<input type="file" style="display:none" />
+<select @bind="selectedProjectId" @bind:after="LoadFiles">
+    <option value="0">Select project...</option>
+    @foreach (var p in projects ?? [])
+    {
+        <option value="@p.Id">@p.Name</option>
+    }
+</select>
 </div>
 
-<input type="search" placeholder="Search for catalogue file..." @bind="searchTerm" />
-
-@*Display catalogue files and narrow down the list based on the search term*@
-
-@if (loading)
+@if (selectedProjectId != 0)
 {
-    <p>Loading...</p>
+    <h3>Upload new file</h3>
+
+    <label class="btn btn-primary">
+        Choose file...
+        <InputFile OnChange="OnFileSelected" accept=".docx,.pdf,.xlsx,.txt" style="display:none" />
+    </label>
+
+    @if (uploadedFileName != null)
+    {
+        <p>Uploaded: <strong>@uploadedFileName</strong> (@(uploadedContent!.Length / 1024) KB)</p>
+    }
+
+    <h3>Or choose from catalogue</h3>
 }
-else if (error != null)
+
+<h3>Or choose from catalogue</h3>
+
+<select @bind="selectedProjectId" @bind:after="LoadFiles">
+    <option value="0">Select project...</option>
+    @foreach (var p in projects ?? [])
+    {
+        <option value="@p.Id">@p.Name</option>
+    }
+</select>
+
+@if (error != null)
 {
     <p class="text-danger">@error</p>
 }
+else if (loading)
+{
+    <p>Loading...</p>
+}
 else if (files != null)
 {
-    <ul>
-        @foreach (var file in files.Where(f => f.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
-        {
-            <li>@file.Title</li>
-        }
-    </ul>
-}
-else
-{
-    <p>No files found.</p>
+    <input type="search" placeholder="Search for catalogue file..."
+           @bind="searchTerm" @bind:event="oninput" />
+
+    @if (!FilteredFiles.Any())
+    {
+        <p>No files found.</p>
+    }
+    else
+    {
+        <ul class="list-group">
+            @foreach (var file in FilteredFiles)
+            {
+                <li class="list-group-item @(file.Id == selectedFile?.Id ? "active" : "")"
+                    style="cursor: pointer" @onclick="() => { selectedFile = file; uploadedFileName = null; uploadedContent = null; }"
+>
+                    @DisplayName(file)
+                </li>
+            }
+        </ul>
+    }
 }
 
+@if (selectedFile != null)
+{
+    <p>Selected: <strong>@DisplayName(selectedFile)</strong></p>
+}
 
 @code {
+    private IReadOnlyList<TranslationProject>? projects;
     private IReadOnlyList<TranslationFile>? files;
+    private TranslationFile? selectedFile;
+    private long selectedProjectId;
     private bool loading;
     private string? error;
     private string searchTerm = "";
 
+    private const long MaxFileSize = 50 * 1024 * 1024; // 50 MB
+
+    private string? uploadedFileName;
+    private byte[]? uploadedContent;
+
+
+    private IEnumerable<TranslationFile> FilteredFiles =>
+        (files ?? []).Where(f => DisplayName(f).Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
+
+    private static string DisplayName(TranslationFile f) => f.Title ?? f.Name;
+
     protected override async Task OnInitializedAsync()
     {
+        try { projects = await TranslationSystem.GetProjectsAsync(); }
+        catch (Exception ex) { error = ex.Message; }
+    }
+
+    private async Task LoadFiles()
+    {
+        files = null;
+        selectedFile = null;
+        searchTerm = "";
+        if (selectedProjectId == 0) return;
+
         loading = true;
+        error = null;
+        try { files = await TranslationSystem.GetAllFilesAsync(selectedProjectId); }
+        catch (Exception ex) { error = ex.Message; }
+        finally { loading = false; }
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        error = null;
         try
         {
-            var projectId = Config.GetValue<int>("Crowdin:ProjectId");
-            files = await TranslationSystem.GetAllFilesAsync(projectId);
+            using var stream = e.File.OpenReadStream(MaxFileSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            uploadedContent = ms.ToArray();
+            uploadedFileName = e.File.Name;
+            selectedFile = null; // upload replaces any catalogue choice
+        }
+        catch (IOException)
+        {
+            error = $"File is too large (max {MaxFileSize / 1024 / 1024} MB).";
+        }
+    }
+
+    private async Task uploadNewFile()
+    {
+        if (uploadedContent == null || uploadedFileName == null || selectedProjectId == 0)
+        {
+            error = "Please select a file and a project.";
+            return;
+        }
+
+        try
+        {
+            var targetLanguages = await TranslationSystem.GetTargetLanguagesAsync(selectedProjectId);
+            var externalFileId = await TranslationSystem.SendSourceDocumentAsync(selectedProjectId, new MemoryStream(uploadedContent), uploadedFileName, targetLanguages);
         }
         catch (Exception ex)
         {
             error = ex.Message;
         }
-        finally
-        {
-            loading = false;
-        }
     }
 
-    private void uploadNewFile()
-    {
-        // TODO
-    }
 }
