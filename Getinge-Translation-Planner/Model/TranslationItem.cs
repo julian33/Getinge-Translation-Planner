@@ -1,5 +1,8 @@
 using Getinge_Translation_Planner.Model;
 using Microsoft.Extensions.Configuration.UserSecrets;
+
+namespace Getinge_Translation_Planner.Model;
+
 public class TranslationItem
 {
     public int ItemId { get; set; }
@@ -20,4 +23,18 @@ public class TranslationTask
     public int UserId {get; set;} 
     public DateTime PostTime { get; set; }
     public DateTime Deadline { get; set; }
+}
+
+// De uger hvor Coordinator har ændret noget
+public class WeeklyQuota
+{
+    public DateOnly WeekStart { get; set; }
+    public int MaxWords { get; set; }
+}
+
+// Hvad en uge har, hvis der ikke er en WeeklyQuota for ugen - standardværdi
+public class QuotaSetting
+{
+    public int QuotaSettingId { get; set; }
+    public int DefaultMaxWords { get; set; } // Findes der en weeklyQuota række for ugen bruger vi MaxWords, ellers falder man tilbage på DefaultMaxWords
 }

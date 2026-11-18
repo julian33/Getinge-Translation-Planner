@@ -9,6 +9,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<WeeklyQuota> WeeklyQuotas => Set<WeeklyQuota>();
+    public DbSet<QuotaSetting> QuotaSettings => Set<QuotaSetting>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {   
@@ -72,5 +74,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         .HasForeignKey(x => x.UserId)
         .OnDelete(DeleteBehavior.Cascade);
     });
+
+    b.Entity<WeeklyQuota>().HasKey(x => x.WeekStart);
+    b.Entity<QuotaSetting>().HasData(new QuotaSetting { QuotaSettingId = 1, DefaultMaxWords = 10000 }); // Skal der være et max maxwords?
     }
 }
