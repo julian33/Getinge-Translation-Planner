@@ -7,28 +7,35 @@ namespace Getinge_Translation_Planner.Services;
 public class RoleService
 {
 
-    private readonly AppDbContext db; // use actual AppDbContext
+  private readonly IDbContextFactory<AppDbContext> factory;
 
-    public RoleService(AppDbContext db)
+    public RoleService(IDbContextFactory<AppDbContext> factory)
     {
-        this.db = db;
+        this.factory = factory;
     }
 
     //Add role specific permissions here. 
     private static readonly Dictionary<int, HashSet<Permission>> _permissions = new()
     {   
         [1] = new() { Permission.ViewAllProjects, Permission.EditProject, Permission.ManageUsers }, // Admin
-        [2] = new() { Permission.ViewAllProjects, Permission.EditProject },                          // Advisor
-        [3] = new() { Permission.EditProject }                                                       // Student
+        [2] = new() { Permission.ViewAllProjects, Permission.EditProject },                          // Coordinator
+        [3] = new() { Permission.EditProject }                                                       // Requester
     };
 
-    public async  Task<bool> CanAsync(User user, Permission p) //checks if the user has permission. 
+    // <summary>
+    // Function that checks if a user has a specific permission.
+    // </summary>
+    public async  Task<bool> CanAsync(User user, Permission p)
     {
         List<Role> roles = await GetUserRolesAsync(user.UserId);
-        return roles.Any(r => _permissions.TryGetValue(r.RoleId, out var set) && set.Contains(p));
+        return roles.Any(r => _permissions.TryGetValue(r.RoleId, out var set) && set.Contains(p)); //boolean expression that checks if the user has the permission.
     }
+    // <summary>
+    // Function that gets a list of the user's roles.
+    // </summary>
     public async Task<List<Role>> GetUserRolesAsync(int userId) //gets a list of the users roles. 
     {
+        await using var db = await factory.CreateDbContextAsync();
         List<Role> roles = await db.UserRoles
         .Where(ur => ur.UserId == userId)
         .Join(db.Roles,
