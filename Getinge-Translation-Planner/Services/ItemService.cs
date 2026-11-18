@@ -111,23 +111,24 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         var myCWR = CalendarWeekRule.FirstFourDayWeek;
         var myFirstDOW = DayOfWeek.Monday;
 
-        dbListOfTasks.ForEach(item =>
+        dbListOfTasks.ForEach(task =>
         {
-            if ( item.Deadline.Year == CurrdateTime.Year &&
-            myCal.GetWeekOfYear(item.Deadline, myCWR, myFirstDOW) == 
-            myCal.GetWeekOfYear(CurrdateTime, myCWR, myFirstDOW))
+            if ( task.Deadline.Year == CurrdateTime.Year &&
+            myCal.GetWeekOfYear(task.Deadline, myCWR, myFirstDOW) == 
+            myCal.GetWeekOfYear(CurrdateTime, myCWR, myFirstDOW)&&
+            task.ItemId != item.ItemId)
             {
-            listOfTasks.Add(item);
+            listOfTasks.Add(task);
             }
         });
 
         int countOfWords = 0;
 
-        listOfTasks.ForEach(item => 
-        countOfWords += item.TranslationItem.WordCount
+        listOfTasks.ForEach(task => 
+        countOfWords += task.TranslationItem.WordCount
         );
 
-        return countOfWords + item.WordCount >= Quota;
+        return countOfWords + item.WordCount > Quota;
     }
 
     public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item)
@@ -148,7 +149,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         return dateTime;
     }
 
-    public async Task<bool> QueueTranlslation(TranslationTask task, int quota)
+    public async Task<bool> QueueTranslation(TranslationTask task, int quota)
     {
         if (await IsQuotaMetAsync(task.Deadline, quota, task.TranslationItem))
         {
@@ -156,6 +157,14 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         }
     
         task.Status = TranslationStatus.Pending;
+        
         return true;
     }
+
+    public async Task<List<TranslationItem>> GetAllTranslationItemsAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.TranslationItem.AsNoTracking().ToListAsync();
+    }
+
 }
