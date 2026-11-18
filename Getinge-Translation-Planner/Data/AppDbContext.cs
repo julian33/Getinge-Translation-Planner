@@ -81,5 +81,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         e.Property(t => t.Status).HasConversion<string>(); // Converts status to string. 
     });
+
+    b.Entity<TranslationItemFile>().HasKey(f => f.ItemId);
+    
     }
 }
