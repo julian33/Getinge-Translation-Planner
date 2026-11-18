@@ -48,4 +48,28 @@ public class QuotaService(IDbContextFactory<AppDbContext> factory)
         return new WeekSummary(weekStart, custom?.MaxWords ?? defaultMax, workload, custom != null);
     }
 
+    public async Task<WeekSummary> SetWeekQuotaAsync(DateOnly anyDateInWeek, int maxWords)
+    {
+        if (maxWords < 0)
+        {
+            throw new ArgumentOutOfRangeException("MaxWords must be non-negative", nameof(maxWords));
+        }
+
+        var weekStart = WeekStartOf(anyDateInWeek); // Finder ugens mandag
+
+        await using var db = await factory.CreateDbContextAsync(); // databaseforbindelse
+
+        var custom = await db.WeeklyQuotas.FindAsync(weekStart); // Slår ugen op
+
+        if (custom != null)
+        {
+            custom.MaxWords = maxWords; // Opdaterer kvoten, hvis den allerede findes
+        } else {
+            db.WeeklyQuotas.Add(new WeeklyQuota { WeekStart = weekStart, MaxWords = maxWords }); // Opretter en ny kvote for ugen
+        }
+
+        await db.SaveChangesAsync(); // Gemmer ændringerne i databasen
+        return await GetWeekSummaryAsync(anyDateInWeek);
+    }
+
 }
