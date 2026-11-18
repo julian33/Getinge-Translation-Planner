@@ -22,7 +22,7 @@ namespace Getinge_Translation_Planner.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.Role", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.Role", b =>
                 {
                     b.Property<int>("RoleId")
                         .ValueGeneratedOnAdd()
@@ -40,9 +40,26 @@ namespace Getinge_Translation_Planner.Migrations
                         .IsUnique();
 
                     b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            RoleId = 1,
+                            RoleName = "Admin"
+                        },
+                        new
+                        {
+                            RoleId = 2,
+                            RoleName = "Coordinator"
+                        },
+                        new
+                        {
+                            RoleId = 3,
+                            RoleName = "Requester"
+                        });
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.User", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
                 {
                     b.Property<int>("UserId")
                         .ValueGeneratedOnAdd()
@@ -53,6 +70,10 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Property<DateTime>("CreateTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("text");
@@ -60,9 +81,18 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("Users");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "admin@administrator.dk",
+                            Name = "Admin"
+                        });
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.UserRole", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
                 {
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
@@ -75,6 +105,13 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasIndex("RoleId");
 
                     b.ToTable("UserRoles");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            RoleId = 1
+                        });
                 });
 
             modelBuilder.Entity("TranslationItem", b =>
@@ -128,6 +165,10 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Property<DateTime>("PostTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("ItemId", "UserId");
 
                     b.HasIndex("UserId");
@@ -135,15 +176,15 @@ namespace Getinge_Translation_Planner.Migrations
                     b.ToTable("TranslationTask");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.UserRole", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
                 {
-                    b.HasOne("Gettinge_Translation_Planner.Model.Role", "Role")
+                    b.HasOne("Getinge_Translation_Planner.Model.Role", "Role")
                         .WithMany("UserRoles")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Gettinge_Translation_Planner.Model.User", "User")
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany("UserRoles")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -156,7 +197,7 @@ namespace Getinge_Translation_Planner.Migrations
 
             modelBuilder.Entity("TranslationItem", b =>
                 {
-                    b.HasOne("Gettinge_Translation_Planner.Model.User", "User")
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
@@ -173,7 +214,7 @@ namespace Getinge_Translation_Planner.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Gettinge_Translation_Planner.Model.User", "User")
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -184,12 +225,12 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.Role", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.Role", b =>
                 {
                     b.Navigation("UserRoles");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.User", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
                 {
                     b.Navigation("UserRoles");
                 });

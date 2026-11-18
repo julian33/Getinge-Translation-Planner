@@ -25,7 +25,7 @@ namespace Getinge_Translation_Planner.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.Role", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.Role", b =>
                 {
                     b.Property<int>("RoleId")
                         .ValueGeneratedOnAdd()
@@ -45,7 +45,7 @@ namespace Getinge_Translation_Planner.Migrations
                     b.ToTable("Roles");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.User", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
                 {
                     b.Property<int>("UserId")
                         .ValueGeneratedOnAdd()
@@ -65,7 +65,7 @@ namespace Getinge_Translation_Planner.Migrations
                     b.ToTable("Users");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.UserRole", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
                 {
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
@@ -138,15 +138,15 @@ namespace Getinge_Translation_Planner.Migrations
                     b.ToTable("TranslationTask");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.UserRole", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
                 {
-                    b.HasOne("Gettinge_Translation_Planner.Model.Role", "Role")
+                    b.HasOne("Getinge_Translation_Planner.Model.Role", "Role")
                         .WithMany("UserRoles")
                         .HasForeignKey("RoleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("Gettinge_Translation_Planner.Model.User", "User")
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany("UserRoles")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -159,7 +159,7 @@ namespace Getinge_Translation_Planner.Migrations
 
             modelBuilder.Entity("TranslationItem", b =>
                 {
-                    b.HasOne("Gettinge_Translation_Planner.Model.User", "User")
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.SetNull)
@@ -176,7 +176,7 @@ namespace Getinge_Translation_Planner.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Gettinge_Translation_Planner.Model.User", "User")
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -187,12 +187,12 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.Role", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.Role", b =>
                 {
                     b.Navigation("UserRoles");
                 });
 
-            modelBuilder.Entity("Gettinge_Translation_Planner.Model.User", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
                 {
                     b.Navigation("UserRoles");
                 });
