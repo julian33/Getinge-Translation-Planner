@@ -22,29 +22,6 @@ namespace Getinge_Translation_Planner.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.QuotaSetting", b =>
-                {
-                    b.Property<int>("QuotaSettingId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("QuotaSettingId"));
-
-                    b.Property<int>("DefaultMaxWords")
-                        .HasColumnType("integer");
-
-                    b.HasKey("QuotaSettingId");
-
-                    b.ToTable("QuotaSettings");
-
-                    b.HasData(
-                        new
-                        {
-                            QuotaSettingId = 1,
-                            DefaultMaxWords = 10000
-                        });
-                });
-
             modelBuilder.Entity("Getinge_Translation_Planner.Model.Role", b =>
                 {
                     b.Property<int>("RoleId")
@@ -62,7 +39,7 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasIndex("RoleName")
                         .IsUnique();
 
-                    b.ToTable("Roles");
+                    b.ToTable("Roles", (string)null);
 
                     b.HasData(
                         new
@@ -82,7 +59,62 @@ namespace Getinge_Translation_Planner.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationItem", b =>
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
+                {
+                    b.Property<int>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("UserId"));
+
+                    b.Property<DateTime>("CreateTime")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("Users", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Email = "admin@administrator.dk",
+                            Name = "Admin"
+                        });
+                });
+
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RoleId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("UserId", "RoleId");
+
+                    b.HasIndex("RoleId");
+
+                    b.ToTable("UserRoles", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            RoleId = 1
+                        });
+                });
+
+            modelBuilder.Entity("TranslationItem", b =>
                 {
                     b.Property<int>("ItemId")
                         .ValueGeneratedOnAdd()
@@ -116,10 +148,10 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationItem");
+                    b.ToTable("TranslationItem", (string)null);
                 });
 
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationTask", b =>
+            modelBuilder.Entity("TranslationTask", b =>
                 {
                     b.Property<int>("ItemId")
                         .HasColumnType("integer");
@@ -137,105 +169,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationTask");
-                });
-
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
-                {
-                    b.Property<int>("UserId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer");
-
-                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("UserId"));
-
-                    b.Property<DateTime>("CreateTime")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.HasKey("UserId");
-
-                    b.ToTable("Users");
-
-                    b.HasData(
-                        new
-                        {
-                            UserId = 1,
-                            CreateTime = new DateTime(2026, 11, 14, 0, 0, 0, 0, DateTimeKind.Utc),
-                            Email = "admin@administrator.dk",
-                            Name = "Admin"
-                        });
-                });
-
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
-                {
-                    b.Property<int>("UserId")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("RoleId")
-                        .HasColumnType("integer");
-
-                    b.HasKey("UserId", "RoleId");
-
-                    b.HasIndex("RoleId");
-
-                    b.ToTable("UserRoles");
-
-                    b.HasData(
-                        new
-                        {
-                            UserId = 1,
-                            RoleId = 1
-                        });
-                });
-
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.WeeklyQuota", b =>
-                {
-                    b.Property<DateOnly>("WeekStart")
-                        .HasColumnType("date");
-
-                    b.Property<int>("MaxWords")
-                        .HasColumnType("integer");
-
-                    b.HasKey("WeekStart");
-
-                    b.ToTable("WeeklyQuotas");
-                });
-
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationItem", b =>
-                {
-                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationTask", b =>
-                {
-                    b.HasOne("Getinge_Translation_Planner.Model.TranslationItem", "TranslationItem")
-                        .WithMany()
-                        .HasForeignKey("ItemId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("TranslationItem");
-
-                    b.Navigation("User");
+                    b.ToTable("TranslationTask", (string)null);
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.UserRole", b =>
@@ -253,6 +187,36 @@ namespace Getinge_Translation_Planner.Migrations
                         .IsRequired();
 
                     b.Navigation("Role");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TranslationItem", b =>
+                {
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("TranslationTask", b =>
+                {
+                    b.HasOne("TranslationItem", "TranslationItem")
+                        .WithMany()
+                        .HasForeignKey("ItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Getinge_Translation_Planner.Model.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("TranslationItem");
 
                     b.Navigation("User");
                 });
