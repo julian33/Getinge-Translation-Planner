@@ -75,7 +75,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         .OnDelete(DeleteBehavior.Cascade);
     });
 
-    b.Entity<WeeklyQuota>().HasKey(x => x.WeekStart);
-    b.Entity<QuotaSetting>().HasData(new QuotaSetting { QuotaSettingId = 1, DefaultMaxWords = 10000 }); // Skal der være et max maxwords?
+    b.Entity<WeeklyQuota>().HasKey(x => x.WeekStart); // WeekStart er datoen for ugens mandag (primary key)
+    b.Entity<QuotaSetting>().HasData(new QuotaSetting { QuotaSettingId = 1, DefaultMaxWords = 10000 }); // Kvoten for den uge, hvis der ikke er en WeeklyQuota for ugen - standardværdi
     }
 }
