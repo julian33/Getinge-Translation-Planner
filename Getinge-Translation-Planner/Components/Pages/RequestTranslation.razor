@@ -1,0 +1,76 @@
+@page "/request-translation"
+@rendermode InteractiveServer
+@using Getinge_Translation_Planner.Services
+@using Microsoft.AspNetCore.Components.Forms
+
+@inject UserService UserService
+@inject NavigationManager Nav
+@inject RoleService RoleService
+@inject CurrentUserService CurrentUserService
+
+<h1>Request translation</h1>
+
+<h2>1. Document</h2>
+
+@* option to select catalogue file or upload new file *@
+
+<div>
+<button @onselect="uploadNewFile">Upload new file</button>
+</div>
+
+<input type="search" placeholder="Search for catalogue file..." @bind="searchTerm" />
+
+@*Display catalogue files and narrow down the list based on the search term*@
+
+@if (loading)
+{
+    <p>Loading...</p>
+}
+else if (error != null)
+{
+    <p class="text-danger">@error</p>
+}
+else if (files != null)
+{
+    <ul>
+        @foreach (var file in files.Where(f => f.Name.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)))
+        {
+            <li>@file.Title</li>
+        }
+    </ul>
+}
+else
+{
+    <p>No files found.</p>
+}
+
+
+@code {
+    private IReadOnlyList<TranslationFile>? files;
+    private bool loading;
+    private string? error;
+    private string searchTerm = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        loading = true;
+        try
+        {
+            var projectId = Config.GetValue<int>("Crowdin:ProjectId");
+            files = await TranslationSystem.GetAllFilesAsync(projectId);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void uploadNewFile()
+    {
+        // TODO
+    }
+}

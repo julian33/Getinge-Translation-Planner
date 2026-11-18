@@ -24,6 +24,8 @@ public class TranslationTask
     public DateTime Deadline { get; set; }
     public TranslationStatus Status {get; set;} = TranslationStatus.Created;
     public long? ExternalFileId { get; set; }   // sættes når dokumentet er sendt til Crowdin
+
+    public int? ExternalProjectId { get; set; } // Crowdin project id, som tilhører project som dokumentet er sendt til. Sættes når dokumentet er sendt til Crowdin
 }
 
 public enum TranslationStatus {Created, Pending, TranslationStarted, Finished, Failed}
