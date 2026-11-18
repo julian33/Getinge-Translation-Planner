@@ -138,6 +138,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         return countOfWords + item.WordCount > Quota;
     }
 
+    // <summary>
+    // Function that suggests the next available date for a translation task based on the weekly quota.
+    // </summary>
     public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item)
     {
         if (!await IsQuotaMetAsync(dateTime, quota, item))
@@ -156,6 +159,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         return dateTime;
     }
 
+    // <summary>
+    // Function that queues a translation task for processing if the weekly quota is not met. Returns true if the task was queued, false if the weekly quota is already met. 
+    // </summary>
     public async Task<bool> QueueTranslation(TranslationTask task, int quota)
     {   
         await using var db = await factory.CreateDbContextAsync(); // new db context

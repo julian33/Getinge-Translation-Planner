@@ -12,16 +12,16 @@ public interface ITranslationSyncService
 public class TranslationSyncService : ITranslationSyncService
 {
     private readonly ITranslationSystem _translationSystem;
-    private readonly AppDbContext _db;                     
+    private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ILogger<TranslationSyncService> _log;
 
     // <summary>
     // Constructor for the TranslationSyncService class. Initializes the service with a translation system, database context, and logger.
     // </summary>
-    public TranslationSyncService (ITranslationSystem translationSystem, AppDbContext db, ILogger<TranslationSyncService> log)
+    public TranslationSyncService (ITranslationSystem translationSystem, IDbContextFactory<AppDbContext> factory, ILogger<TranslationSyncService> log)
     {
         _translationSystem = translationSystem;
-        _db = db;
+        _factory = factory;
         _log = log;
     }
 
@@ -30,7 +30,8 @@ public class TranslationSyncService : ITranslationSyncService
     // </summary>
     public async Task SyncPendingAsync(CancellationToken ct)
     {
-        var pending = await _db.TranslationTask
+        await using var db = await _factory.CreateDbContextAsync();
+        var pending = await db.TranslationTask
             .Include(t => t.TranslationItem)
             .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null)
             .ToListAsync(ct);
@@ -75,7 +76,7 @@ public class TranslationSyncService : ITranslationSyncService
             }
         }
 
-        await _db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(ct);
     }
 
     // <summary>
