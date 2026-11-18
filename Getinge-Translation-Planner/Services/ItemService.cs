@@ -98,8 +98,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
 
         return task;
     }
-
+    // <summary>
     // Function that takes a date and a quota and checks whether the quota for the week is already filled. 
+    // </summary>
     public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, TranslationItem item)
     {
 

@@ -30,27 +30,28 @@ public class TranslationSyncService : ITranslationSyncService
     // </summary>
     public async Task SyncPendingAsync(CancellationToken ct)
     {
+        //Create a new database context for the operation. This ensures that the context is fresh and not affected by any previous operations.
         await using var db = await _factory.CreateDbContextAsync();
         var pending = await db.TranslationTask
             .Include(t => t.TranslationItem)
             .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null)
             .ToListAsync(ct);
 
-        // Flere tasks kan høre til samme Crowdin-fil (ét sprog hver),
-        // så vi spørger Crowdin én gang pr. fil.
-
+        // Group the pending translation tasks by their ExternalFileId to minimize the number of API calls to Crowdin.
         foreach (var group in pending.GroupBy(t => t.ExternalFileId!.Value))
         {
+            // Check if the operation has been canceled before proceeding with the synchronization.
             ct.ThrowIfCancellationRequested();
 
             try
             {
+                // Fetch the status of the translation tasks from Crowdin for the current group of tasks.
                 var statuses = await _translationSystem.GetStatusAsync(group.Key);
 
                 foreach (var task in group)
                 {
                     var status = statuses.FirstOrDefault(s =>
-                        s.LanguageId.Equals(task.TranslationItem.Language, StringComparison.OrdinalIgnoreCase));
+                        s.LanguageId.Equals(task.TranslationItem.Language, StringComparison.OrdinalIgnoreCase)); // Find the status for the specific language of the translation task.
 
                     if (status is null)
                     {
@@ -78,6 +79,7 @@ public class TranslationSyncService : ITranslationSyncService
 
         await db.SaveChangesAsync(ct);
     }
+}
 
     // <summary>
     // Background worker that periodically calls SyncPendingAsync to synchronize translation tasks with Crowdin.
@@ -115,5 +117,3 @@ public class TranslationSyncService : ITranslationSyncService
             while (await timer.WaitForNextTickAsync(ct));
         }
     }
-
-}
