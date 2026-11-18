@@ -165,6 +165,10 @@ namespace Getinge_Translation_Planner.Migrations
                     b.Property<DateTime>("PostTime")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("ItemId", "UserId");
 
                     b.HasIndex("UserId");

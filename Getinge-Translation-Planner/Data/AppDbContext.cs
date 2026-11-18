@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<UserRole> UserRoles => Set<UserRole>();
     public DbSet<WeeklyQuota> WeeklyQuotas => Set<WeeklyQuota>();
     public DbSet<QuotaSetting> QuotaSettings => Set<QuotaSetting>();
+    public DbSet<TranslationTask> TranslationTask { get; set; } 
+    public DbSet<TranslationItem> TranslationItem { get; set; } 
 
     protected override void OnModelCreating(ModelBuilder b)
     {   
@@ -73,6 +75,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         .WithMany()
         .HasForeignKey(x => x.UserId)
         .OnDelete(DeleteBehavior.Cascade);
+
+        e.Property(t => t.Status).HasConversion<string>(); // Converts status to string. 
     });
 
     b.Entity<WeeklyQuota>().HasKey(x => x.WeekStart); // WeekStart er datoen for ugens mandag (primary key)

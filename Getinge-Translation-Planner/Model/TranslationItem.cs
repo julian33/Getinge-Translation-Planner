@@ -23,6 +23,8 @@ public class TranslationTask
     public int UserId {get; set;} 
     public DateTime PostTime { get; set; }
     public DateTime Deadline { get; set; }
+    public TranslationStatus Status {get; set;} = TranslationStatus.Created;
+    public long? ExternalFileId { get; set; }   // sættes når dokumentet er sendt til Crowdin
 }
 
 // De uger hvor Coordinator har ændret noget
@@ -38,3 +40,5 @@ public class QuotaSetting
     public int QuotaSettingId { get; set; }
     public int DefaultMaxWords { get; set; } // Findes der en weeklyQuota række for ugen bruger vi MaxWords, ellers falder man tilbage på DefaultMaxWords
 }
+
+public enum TranslationStatus {Created, Pending, TranslationStarted, Finished, Failed}
