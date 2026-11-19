@@ -19,6 +19,15 @@
     }
     <p style="color: red;">@ErrorMessage</p>
 
+    <h2>Document Information</h2>
+    <label>Document Description:</label>
+    <input type="text" @bind="ItemDescription" />
+
+    <label>Original Language:</label>
+    <input type="text" @bind="SourceLanguage" />
+
+    <label>Word Count:</label>
+    <input type="number" @bind="WordCount"/>
 
     <h1 style="margin-bottom: 20px;">Select Target Language</h1>
     <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
@@ -43,6 +52,9 @@
     private String ErrorMessage = "";
     private String SelectedLanguage = "";
     private DateTime? SelectedDate;
+    private String ItemDescription = "";
+    private String SourceLanguage = "";
+    private int WordCount;
     private IReadOnlyList<String> AvailableLanguages = [];
 
     protected override async Task OnInitializedAsync()
