@@ -21,9 +21,6 @@ public interface ITranslationSystem
     Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync();
 
     Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync();
-
-    
-
 }
 
 
