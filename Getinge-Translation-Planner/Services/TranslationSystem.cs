@@ -5,8 +5,7 @@ namespace Getinge_Translation_Planner.Services;
 
 /// <summary>
 /// Everything the app needs from a translation system. The domain core and the scheduler
-/// only depend on this interface, so Crowdin can be swapped for a fake in tests or for
-/// another system later.
+/// only depend on this interface
 /// </summary>
 public interface ITranslationSystem
 {
@@ -22,6 +21,8 @@ public interface ITranslationSystem
     Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync();
 
     Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync();
+
+    
 
 }
 
