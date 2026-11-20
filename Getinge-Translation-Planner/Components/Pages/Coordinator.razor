@@ -1,27 +1,29 @@
 @page "/Coordinator"
 
+
 <div style="display: flex; height: 100vh;">
 
-    <!-- Left side -->
+    <!-- Calender column -->
     <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
         <h1>Calender</h1>
         <CalenderPicker @bind-SelectedDate="selectedDate" />
-        <p>Selected: @selectedDate.ToString("dd-MM-yyyy")</p>
+        <p>Selected: @selectedDate.ToString("dd-MM-yyyy")</p> <!-- This is for pure development purpose. Paragraph can be deleted later -->
         <h2>Daily Quota</h2>
+        <!-- Insert Daily Quota query from DB -->
     </div>
 
-    <!-- Middle -->
-    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; background-color: lightblue;">
-        <h1>All Requests</h1>
+    <!-- Scheduler column-->
+    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: stretch; background-color: lightblue; min-width:0; padding:1rem;">
+        <h1 style="text-align:center">Scheduler</h1>
+        <CalenderScheduler @bind-CurrentDate="selectedDate" />
     </div>
 
-    <!-- Right side -->
-    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
-        <h1>Request Details</h1>
-    </div>
+        
+
 
 </div>
 
 @code {
     private DateTime selectedDate = DateTime.Today;
+
 }

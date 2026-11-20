@@ -1,0 +1,54 @@
+@using Syncfusion.Blazor
+@using Syncfusion.Blazor.Schedule
+
+
+
+<!-- Setting up and modifying the CalenderScheduler -->
+<SfSchedule TValue="AppointmentData" Height="650px" Width="100%" 
+        SelectedDate="@CurrentDate"     
+        SelectedDateChanged="@OnSelectedDateChanged"
+        CurrentView="@CurrentView">
+    <ScheduleEventSettings DataSource="@DataSource"></ScheduleEventSettings>
+    
+    <ScheduleViews>
+        <ScheduleView Option="View.Day"></ScheduleView>
+        <ScheduleView Option="View.Week"></ScheduleView>
+        <ScheduleView Option="View.WorkWeek"></ScheduleView>
+        <ScheduleView Option="View.Month"></ScheduleView>
+        <ScheduleView Option="View.Agenda"></ScheduleView>
+    </ScheduleViews>
+</SfSchedule>
+
+@code {
+
+    View CurrentView = View.Week;
+    [Parameter] public DateTime CurrentDate { get; set;} = DateTime.Today;
+    [Parameter] public EventCallback<DateTime> CurrentDateChanged {get; set;}
+    List<AppointmentData> DataSource = new List<AppointmentData>    // Here we eventually connect the actual AppointmentData (Task or item data?) from the database
+    {
+            // For now we have hardcoded datainstances so you can enjoy this beautiful scheduler :)
+        new AppointmentData { Id = 1, Subject = "Paris", StartTime = new DateTime(2026, 11, 13, 10, 0, 0) , EndTime = new DateTime(2026, 11, 13, 12, 0, 0) },
+        new AppointmentData { Id = 2, Subject = "Germany", StartTime = new DateTime(2026, 11, 15, 10, 0, 0) , EndTime = new DateTime(2026, 11, 15, 12, 0, 0) }
+    };
+
+    public class AppointmentData    // 
+    {
+        public int Id { get; set; }
+        public string Subject { get; set; }
+        public string Location { get; set; }
+        public DateTime StartTime { get; set; }
+        public DateTime EndTime { get; set; }
+        public string Description { get; set; }
+        public bool IsAllDay { get; set; }
+        public string RecurrenceRule { get; set; }
+        public string RecurrenceException { get; set; }
+        public Nullable<int> RecurrenceID { get; set; }
+    }
+
+
+    private async Task OnSelectedDateChanged(DateTime date) // updating the entire view based on the selected date in the CalenderPicker
+    {
+        CurrentDate = date;
+        await CurrentDateChanged.InvokeAsync(date);
+    }
+}

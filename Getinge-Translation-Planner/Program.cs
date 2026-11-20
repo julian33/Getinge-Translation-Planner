@@ -4,8 +4,13 @@ using Getinge_Translation_Planner.Services;
 using Getinge_Translation_Planner.DataModels;
 using Microsoft.EntityFrameworkCore;
 using Crowdin.Api;
+using Syncfusion.Blazor;
+using Syncfusion.Licensing;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// license register for Syncfusion CalenderScheduler
+SyncfusionLicenseProvider.RegisterLicense("Ngo9BigBOggjHTQxAR8/V1JBaF1cXGFCfFN0Q35YfkNyc0VHY1ZURXxbQ1ZhSXxVd0RhWX5ddXVRR2JaUkF9XEc=");
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
@@ -20,8 +25,11 @@ builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddScoped<ItemService>();
 
+
 // Add services to the container.
 builder.Services.AddHttpClient<ITranslationSystem, CrowdinTranslationSystem>();
+builder.Services.AddSyncfusionBlazor();
+
 
 builder.Services.AddSingleton(sp =>
 {
