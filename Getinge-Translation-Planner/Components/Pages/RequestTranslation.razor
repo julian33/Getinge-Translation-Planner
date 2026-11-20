@@ -1,0 +1,145 @@
+@page "/request-translation"
+@rendermode InteractiveServer
+@using Getinge_Translation_Planner.Services
+@using Microsoft.AspNetCore.Components.Forms
+
+@inject ITranslationSystem TranslationSystem
+
+<PageTitle>Request translation</PageTitle>
+
+<h1>Request translation</h1>
+
+<h2>1. Document</h2>
+
+<select @bind="selectedProjectId" @bind:after="LoadFiles">
+    <option value="0">Select project...</option>
+    @foreach (var p in projects ?? [])
+    {
+        <option value="@p.Id">@p.Name</option>
+    }
+</select>
+
+@if (error != null)
+{
+    <p class="text-danger">@error</p>
+}
+
+@if (selectedProjectId != 0)
+{
+    <h3>Upload new file</h3>
+
+    <label class="btn btn-primary">
+        Upload new file
+        <InputFile OnChange="OnFileSelected" accept=".docx,.pdf,.xlsx,.txt" style="display:none" />
+    </label>
+
+    @if (uploadedFileName != null)
+    {
+        <p>Selected: <strong>@uploadedFileName</strong> (@(uploadedContent!.Length / 1024) KB)</p>
+    }
+
+    <h3>Or choose from catalogue</h3>
+
+    @if (loading)
+    {
+        <p>Loading...</p>
+    }
+    else if (files != null)
+    {
+        <input type="search" placeholder="Search for catalogue file..."
+               @bind="searchTerm" @bind:event="oninput" />
+
+        @if (!FilteredFiles.Any())
+        {
+            <p>No files found.</p>
+        }
+        else
+        {
+            <ul class="list-group">
+                @foreach (var file in FilteredFiles)
+                {
+                    <li class="list-group-item @(file.Id == selectedFile?.Id ? "active" : "")"
+                        style="cursor: pointer"
+                        @onclick="() => SelectCatalogueFile(file)">
+                        @DisplayName(file)
+                    </li>
+                }
+            </ul>
+        }
+    }
+
+    @if (selectedFile != null)
+    {
+        <p>Selected: <strong>@DisplayName(selectedFile)</strong></p>
+    }
+}
+
+@code {
+    private const long MaxFileSize = 50 * 1024 * 1024; // 50 MB
+
+    private IReadOnlyList<TranslationProject>? projects;
+    private IReadOnlyList<TranslationFile>? files;
+    private TranslationFile? selectedFile;
+    private long selectedProjectId;
+    private bool loading;
+    private string? error;
+    private string searchTerm = "";
+
+    // File chosen from the user's computer. Kept in memory until the order is submitted.
+    private string? uploadedFileName;
+    private byte[]? uploadedContent;
+
+    private IEnumerable<TranslationFile> FilteredFiles =>
+        (files ?? []).Where(f => DisplayName(f).Contains(searchTerm, StringComparison.OrdinalIgnoreCase));
+
+    private static string DisplayName(TranslationFile f) => f.Title ?? f.Name;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try { projects = await TranslationSystem.GetProjectsAsync(); }
+        catch (Exception ex) { error = ex.Message; }
+    }
+
+    private async Task LoadFiles()
+    {
+        files = null;
+        selectedFile = null;
+        uploadedFileName = null;
+        uploadedContent = null;
+        searchTerm = "";
+        if (selectedProjectId == 0) return;
+
+        loading = true;
+        error = null;
+        try { files = await TranslationSystem.GetAllFilesAsync(selectedProjectId); }
+        catch (Exception ex) { error = ex.Message; }
+        finally { loading = false; }
+    }
+
+    private void SelectCatalogueFile(TranslationFile file)
+    {
+        selectedFile = file;
+        uploadedFileName = null;
+        uploadedContent = null;
+    }
+
+    // Only reads the chosen file into memory. Nothing is sent to Crowdin here.
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        error = null;
+        try
+        {
+            using var stream = e.File.OpenReadStream(MaxFileSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            uploadedContent = ms.ToArray();
+            uploadedFileName = e.File.Name;
+            selectedFile = null; // upload replaces any catalogue choice
+        }
+        catch (IOException)
+        {
+            error = $"File is too large (max {MaxFileSize / 1024 / 1024} MB).";
+        }
+    }
+}
