@@ -1,5 +1,8 @@
 namespace Getinge_Translation_Planner.Services;
 
+
+
+
 /// <summary>
 /// Everything the app needs from a translation system. The domain core and the scheduler
 /// only depend on this interface, so Crowdin can be swapped for a fake in tests or for
@@ -9,8 +12,7 @@ public interface ITranslationSystem
 {
     Task<IReadOnlyList<string>> GetTargetLanguagesAsync();
 
-    Task<long> SendSourceDocumentAsync(Stream content, string fileName, IEnumerable<string> targetLanguages);
-
+    Task<long> SendSourceDocumentAsync(Stream content, string fileName, IEnumerable<string> targetLanguages, FolderId? folder = null);
     Task<IReadOnlyList<TranslationLanguageStatus>> GetStatusAsync(long externalFileId);
 
     Task<Stream> DownloadTranslationAsync(long externalFileId, string languageId);
@@ -19,7 +21,7 @@ public interface ITranslationSystem
 
     Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync();
 
-    
+    Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync();
 
 }
 
@@ -29,3 +31,17 @@ public record TranslationLanguageStatus(string LanguageId, int WordsTotal, int T
 {
     public bool IsReady => TranslationPercent >= 100;
 }
+
+
+public record TranslationFile(
+    long Id,
+    string Name,
+    string? Title,
+    string Type,
+    long? DirectoryId);
+
+public record FolderId(string Value);
+public record TranslationFolder(
+    FolderId Id,
+    string Name,
+    FolderId? ParentId);

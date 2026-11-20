@@ -7,12 +7,7 @@ using Getinge_Translation_Planner.DataModels;
 
 namespace Getinge_Translation_Planner.Services;
 
-public record TranslationFile(
-    long Id,
-    string Name,
-    string? Title,
-    string Type,
-    long? DirectoryId);
+
 public class CrowdinTranslationSystem : ITranslationSystem
 {
     private readonly CrowdinApiClient _client;
@@ -25,22 +20,41 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// </summary>
     /// <param name="client">The Crowdin API client.</param>
     /// <param name="http">The HTTP client.</param>
-public CrowdinTranslationSystem(CrowdinApiClient client, HttpClient http, IConfiguration config)
-{
-    _client = client;
-    _http = http;
-    _config = config;
+    public CrowdinTranslationSystem(CrowdinApiClient client, HttpClient http, IConfiguration config)
+    {
+        _client = client;
+        _http = http;
+        _config = config;
 
-    _projectId = config.GetValue<long>("Crowdin:ProjectId");
-    if (_projectId == 0)
-        throw new InvalidOperationException(
-            "Crowdin:ProjectId is missing from user secrets");
-}
+        _projectId = config.GetValue<long>("Crowdin:ProjectId");
+        if (_projectId == 0)
+            throw new InvalidOperationException(
+                "Crowdin:ProjectId is missing from user secrets");
+    }
 
     public async Task<IReadOnlyList<string>> GetTargetLanguagesAsync()
     {
         var project = await _client.ProjectsGroups.GetProject<Project>(_projectId);
         return project.TargetLanguageIds;
+    }
+
+    public async Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync()
+    {
+        const int limit = 500;
+        var folders = new List<TranslationFolder>();
+
+        for (int offset = 0; ; offset += limit)
+        {
+            var page = await _client.SourceFiles.ListDirectories(_projectId, limit: limit, offset: offset);
+
+            folders.AddRange(page.Data.Select(d => new TranslationFolder(
+                new FolderId(d.Id.ToString()),
+                d.Name,
+                d.DirectoryId == 0 ? null : new FolderId(d.DirectoryId.ToString()))));
+
+            if (page.Data.Count < limit) break;
+        }
+        return folders;
     }
 
 
@@ -51,27 +65,32 @@ public CrowdinTranslationSystem(CrowdinApiClient client, HttpClient http, IConfi
     /// <param name="fileName"></param>
     /// <param name="targetLanguages"></param>
     /// <param name="projectId"></param>
+    /// <param name="folder"></param>
     /// <returns>The crowdin file ID</returns>
-    public async Task<long> SendSourceDocumentAsync(Stream content, string fileName, IEnumerable<string> targetLanguages)
+    public async Task<long> SendSourceDocumentAsync(
+    Stream content,
+    string fileName,
+    IEnumerable<string> targetLanguages,
+    FolderId? folder = null)
     {
         var wanted = targetLanguages.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var all = await GetTargetLanguagesAsync();
 
         var missing = wanted.Except(all, StringComparer.OrdinalIgnoreCase).ToList();
-        if (missing.Any())
-        {
-            throw new InvalidOperationException($"The following target languages are not in the project: {string.Join(", ", missing)}");
-        }
+        if (missing.Count > 0)
+            throw new InvalidOperationException(
+                $"The following target languages are not in the project: {string.Join(", ", missing)}");
 
         var storage = await _client.Storage.AddStorage(content, fileName);
-
 
         var file = await _client.SourceFiles.AddFile(_projectId, new AddFileRequest
         {
             StorageId = storage.Id,
             Name = MakeUniqueName(fileName),
+            DirectoryId = folder is null ? null : long.Parse(folder.Value), // null = project root
             ExcludedTargetLanguages = all.Where(l => !wanted.Contains(l)).ToList()
         });
+
         return file.Id;
     }
     /// <summary>
