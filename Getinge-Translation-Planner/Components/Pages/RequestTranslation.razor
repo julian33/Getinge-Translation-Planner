@@ -11,76 +11,63 @@
 
 <h2>1. Document</h2>
 
-<select @bind="selectedProjectId" @bind:after="LoadFiles">
-    <option value="0">Select project...</option>
-    @foreach (var p in projects ?? [])
-    {
-        <option value="@p.Id">@p.Name</option>
-    }
-</select>
-
 @if (error != null)
 {
     <p class="text-danger">@error</p>
 }
 
-@if (selectedProjectId != 0)
+<h3>Upload new file</h3>
+
+<label class="btn btn-primary">
+    Upload new file
+    <InputFile OnChange="OnFileSelected" accept=".docx,.pdf,.xlsx,.txt" style="display:none" />
+</label>
+
+@if (uploadedFileName != null)
 {
-    <h3>Upload new file</h3>
+    <p>Selected: <strong>@uploadedFileName</strong> (@(uploadedContent!.Length / 1024) KB)</p>
+}
 
-    <label class="btn btn-primary">
-        Upload new file
-        <InputFile OnChange="OnFileSelected" accept=".docx,.pdf,.xlsx,.txt" style="display:none" />
-    </label>
+<h3>Or choose from catalogue</h3>
 
-    @if (uploadedFileName != null)
+@if (loading)
+{
+    <p>Loading...</p>
+}
+else if (files != null)
+{
+    <input type="search" placeholder="Search for catalogue file..."
+           @bind="searchTerm" @bind:event="oninput" />
+
+    @if (!FilteredFiles.Any())
     {
-        <p>Selected: <strong>@uploadedFileName</strong> (@(uploadedContent!.Length / 1024) KB)</p>
+        <p>No files found.</p>
     }
-
-    <h3>Or choose from catalogue</h3>
-
-    @if (loading)
+    else
     {
-        <p>Loading...</p>
+        <ul class="list-group">
+            @foreach (var file in FilteredFiles)
+            {
+                <li class="list-group-item @(file.Id == selectedFile?.Id ? "active" : "")"
+                    style="cursor: pointer"
+                    @onclick="() => SelectCatalogueFile(file)">
+                    @DisplayName(file)
+                </li>
+            }
+        </ul>
     }
-    else if (files != null)
-    {
-        <input type="search" placeholder="Search for catalogue file..."
-               @bind="searchTerm" @bind:event="oninput" />
+}
 
-        @if (!FilteredFiles.Any())
-        {
-            <p>No files found.</p>
-        }
-        else
-        {
-            <ul class="list-group">
-                @foreach (var file in FilteredFiles)
-                {
-                    <li class="list-group-item @(file.Id == selectedFile?.Id ? "active" : "")"
-                        style="cursor: pointer"
-                        @onclick="() => SelectCatalogueFile(file)">
-                        @DisplayName(file)
-                    </li>
-                }
-            </ul>
-        }
-    }
-
-    @if (selectedFile != null)
-    {
-        <p>Selected: <strong>@DisplayName(selectedFile)</strong></p>
-    }
+@if (selectedFile != null)
+{
+    <p>Selected: <strong>@DisplayName(selectedFile)</strong></p>
 }
 
 @code {
     private const long MaxFileSize = 50 * 1024 * 1024; // 50 MB
 
-    private IReadOnlyList<TranslationProject>? projects;
     private IReadOnlyList<TranslationFile>? files;
     private TranslationFile? selectedFile;
-    private long selectedProjectId;
     private bool loading;
     private string? error;
     private string searchTerm = "";
@@ -94,24 +81,12 @@
 
     private static string DisplayName(TranslationFile f) => f.Title ?? f.Name;
 
+    // The project now comes from configuration (Crowdin:ProjectId) inside the adapter,
+    // so the catalogue is loaded straight away.
     protected override async Task OnInitializedAsync()
     {
-        try { projects = await TranslationSystem.GetProjectsAsync(); }
-        catch (Exception ex) { error = ex.Message; }
-    }
-
-    private async Task LoadFiles()
-    {
-        files = null;
-        selectedFile = null;
-        uploadedFileName = null;
-        uploadedContent = null;
-        searchTerm = "";
-        if (selectedProjectId == 0) return;
-
         loading = true;
-        error = null;
-        try { files = await TranslationSystem.GetAllFilesAsync(selectedProjectId); }
+        try { files = await TranslationSystem.GetAllFilesAsync(); }
         catch (Exception ex) { error = ex.Message; }
         finally { loading = false; }
     }

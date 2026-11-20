@@ -45,8 +45,7 @@ public class TranslationSyncService : ITranslationSyncService
 
             try
             {
-                // Fetch the status of the translation tasks from Crowdin for the current group of tasks.
-                var statuses = await _translationSystem.GetStatusAsync(group.Key.FileId, group.Key.ProjectId);
+                var statuses = await _translationSystem.GetStatusAsync(group.Key.FileId);
 
                 foreach (var task in group)
                 {
