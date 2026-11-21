@@ -181,5 +181,4 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         await using var db = await factory.CreateDbContextAsync();
         return await db.TranslationItem.AsNoTracking().ToListAsync();
     }
-
 }

@@ -19,6 +19,7 @@ builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddScoped<QuotaService>();
+builder.Services.AddScoped<ItemService>();
 builder.Services.AddScoped<ITranslationSystem, CrowdinTranslationSystem>();
 builder.Services.AddScoped<ITranslationSyncService, TranslationSyncService>();
 builder.Services.AddHostedService<TranslationSyncWorker>();

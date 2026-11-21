@@ -1,16 +1,24 @@
 @page "/testcalender"
-@rendermode InteractiveServer
 @inject ItemService ItemService
+@inject QuotaService QuotaService
 @using Getinge_Translation_Planner.Services
 
 <h1>TestCalender</h1>
 <QuotaWorkload Date="@DateOnly.FromDateTime(DateTime.Now)" />
 <button @onclick="CreateTest">Create Test</button>
+<button @onclick="FitsInWeek">Check Fit</button>
+<p>Passer det: @fits</p>
 
 @code {
+    private bool? fits;
     private async Task CreateTest()
     {
         var item = await ItemService.CreateItemAsync(1, "description","da","en", 1200, "1");
         await ItemService.ConnectItemToTaskAsync(item.ItemId, 1, DateTime.UtcNow.AddHours(1));
+    }
+
+    private async Task FitsInWeek()
+    {
+        fits = await QuotaService.FitsInWeekAsync(DateTime.UtcNow.AddHours(1), 8000, 1, 1);
     }
 }
