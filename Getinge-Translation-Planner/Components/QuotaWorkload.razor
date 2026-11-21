@@ -1,0 +1,31 @@
+@inject QuotaService QuotaService
+@using Getinge_Translation_Planner.Services
+
+@if (summary != null)
+{
+    <p>Chosen date: @Date</p>
+    <input @bind="newMaxWords" type="number" />
+    <button class="btn btn-primary" @onclick="SaveNewQuota">Save</button>
+    <p>New Quota: @newMaxWords</p>
+    <p>Max Words: @summary.MaxWords</p>
+    <p>Total workload: @summary.Workload</p>
+    <p>Remaining Words: @summary.Remaining</p>
+
+    
+}
+@code {
+    [Parameter]
+    public DateOnly Date { get; set; }
+    private int newMaxWords;
+
+    private WeekSummary? summary;
+    protected override async Task OnParametersSetAsync()
+    {
+        summary = await QuotaService.GetWeekSummaryAsync(Date);
+    }
+
+    protected async Task SaveNewQuota()
+    {
+        summary = await QuotaService.SetWeekQuotaAsync(Date, newMaxWords);
+    }
+}
