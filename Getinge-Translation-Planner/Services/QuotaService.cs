@@ -72,4 +72,25 @@ public class QuotaService(IDbContextFactory<AppDbContext> factory)
         return await GetWeekSummaryAsync(anyDateInWeek);
     }
 
+    public async Task<bool> FitsInWeekAsync(DateTime deadline, int wordCount, int itemId, int userId)
+    {
+        // Find the monday from the currentWeek & Find the weekly quota for the current week
+        var weekStart = WeekStartOf(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(deadline, timeZone)));
+        var summary = await GetWeekSummaryAsync(weekStart);
+
+        // Find the weeks current workload, without the task that is being moved
+        var startLocal = weekStart.ToDateTime(TimeOnly.MinValue);
+        var startUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal, timeZone);
+        var endUtc = TimeZoneInfo.ConvertTimeToUtc(startLocal.AddDays(7), timeZone);
+
+        await using var db = await factory.CreateDbContextAsync();
+
+        var workloadWithoutTask = await db.Set<TranslationTask>()
+            .Where(t => t.Deadline >= startUtc && t.Deadline < endUtc && !(t.ItemId == itemId && t.UserId == userId)) // Exclude the task that is being moved
+            .SumAsync(t => t.TranslationItem.WordCount);
+        
+        // Check if the new task fits within the quota
+        return workloadWithoutTask + wordCount <= summary.MaxWords;
+    }
+
 }
