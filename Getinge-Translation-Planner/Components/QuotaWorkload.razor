@@ -6,6 +6,10 @@
     <p>Chosen date: @Date</p>
     <input @bind="newMaxWords" type="number" />
     <button class="btn btn-primary" @onclick="SaveNewQuota">Save</button>
+    if (errorMessage != null)
+    {
+        <p class="text-danger">@errorMessage</p>
+    }
     <p>New Quota: @newMaxWords</p>
     <p>Max Words: @summary.MaxWords</p>
     <p>Total workload: @summary.Workload</p>
@@ -17,6 +21,7 @@
     [Parameter]
     public DateOnly Date { get; set; }
     private int newMaxWords;
+    private string? errorMessage;
 
     private WeekSummary? summary;
     protected override async Task OnParametersSetAsync()
@@ -27,6 +32,15 @@
 
     protected async Task SaveNewQuota()
     {
-        summary = await QuotaService.SetWeekQuotaAsync(Date, newMaxWords);
+        errorMessage = null; // Ellers bliver gamle fejl stående
+
+        try
+        {
+            summary = await QuotaService.SetWeekQuotaAsync(Date, newMaxWords);
+        } catch (ArgumentOutOfRangeException error)
+        {
+            errorMessage = "New quota cannot be negative: " + error.Message;
+        }
+
     }
 }

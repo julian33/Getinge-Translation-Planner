@@ -52,7 +52,7 @@ public class QuotaService(IDbContextFactory<AppDbContext> factory)
     {
         if (maxWords < 0)
         {
-            throw new ArgumentOutOfRangeException("MaxWords must be non-negative", nameof(maxWords));
+            throw new ArgumentOutOfRangeException(nameof(maxWords), "MaxWords must be non-negative");
         }
 
         var weekStart = WeekStartOf(anyDateInWeek); // Finder ugens mandag
