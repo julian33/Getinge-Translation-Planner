@@ -20,9 +20,6 @@
     <p>Max Words: @summary.MaxWords</p>
     <p>Total workload: @summary.Workload</p>
     <p>Remaining Words: @summary.Remaining</p>
-
-    <p>Can Edit: @canEdit</p>
-
     
 }
 @code {
@@ -41,16 +38,6 @@
         // Check if the current user has permission to view all projects
         var user = CurrentUserService.CurrentUser;
         
-        if (user == null)
-        {
-            canEdit = false;
-            return;
-        }
-        canEdit = await RoleService.CanAsync(user, Permission.ViewAllProjects);
-    }
-     private async Task CheckPermissionsAsync()
-    {
-        var user = CurrentUserService.CurrentUser;
         if (user == null)
         {
             canEdit = false;
