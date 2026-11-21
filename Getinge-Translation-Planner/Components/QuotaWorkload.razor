@@ -1,11 +1,17 @@
 @inject QuotaService QuotaService
+@inject RoleService RoleService
+@inject CurrentUserService CurrentUserService
 @using Getinge_Translation_Planner.Services
 
 @if (summary != null)
 {
     <p>Chosen date: @Date</p>
-    <input @bind="newMaxWords" type="number" />
-    <button class="btn btn-primary" @onclick="SaveNewQuota">Save</button>
+
+    if (canEdit)
+    {
+        <input @bind="newMaxWords" type="number" />
+        <button class="btn btn-primary" @onclick="SaveNewQuota">Save</button>
+    }
     if (errorMessage != null)
     {
         <p class="text-danger">@errorMessage</p>
@@ -14,6 +20,8 @@
     <p>Max Words: @summary.MaxWords</p>
     <p>Total workload: @summary.Workload</p>
     <p>Remaining Words: @summary.Remaining</p>
+
+    <p>Can Edit: @canEdit</p>
 
     
 }
@@ -24,15 +32,38 @@
     private string? errorMessage;
 
     private WeekSummary? summary;
+    private bool canEdit;
     protected override async Task OnParametersSetAsync()
     {
         summary = await QuotaService.GetWeekSummaryAsync(Date);
         newMaxWords = summary.MaxWords;
+
+        // Check if the current user has permission to view all projects
+        var user = CurrentUserService.CurrentUser;
+        
+        if (user == null)
+        {
+            canEdit = false;
+            return;
+        }
+        canEdit = await RoleService.CanAsync(user, Permission.ViewAllProjects);
     }
+     private async Task CheckPermissionsAsync()
+    {
+        var user = CurrentUserService.CurrentUser;
+        if (user == null)
+        {
+            canEdit = false;
+            return;
+        }
+        canEdit = await RoleService.CanAsync(user, Permission.ViewAllProjects);
+    }
+
 
     protected async Task SaveNewQuota()
     {
-        errorMessage = null; // Ellers bliver gamle fejl stående
+        if (!canEdit) return;
+        errorMessage = null; // Reset error message before attempting to save
 
         try
         {

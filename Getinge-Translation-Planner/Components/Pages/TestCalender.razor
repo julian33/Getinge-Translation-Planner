@@ -1,3 +1,16 @@
 @page "/testcalender"
+@rendermode InteractiveServer
+@inject ItemService ItemService
+@using Getinge_Translation_Planner.Services
+
 <h1>TestCalender</h1>
 <QuotaWorkload Date="@DateOnly.FromDateTime(DateTime.Now)" />
+<button @onclick="CreateTest">Create Test</button>
+
+@code {
+    private async Task CreateTest()
+    {
+        var item = await ItemService.CreateItemAsync(1, "description","da","en", 1200, "1");
+        await ItemService.ConnectItemToTaskAsync(item.ItemId, 1, DateTime.UtcNow.AddHours(1));
+    }
+}
