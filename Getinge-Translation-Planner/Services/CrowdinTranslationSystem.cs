@@ -96,4 +96,23 @@ public class CrowdinTranslationSystem : ITranslationSystem
     // Crowdin rejects duplicate file names, so the same catalog document ordered twice would fail.
     private static string MakeUniqueName(string fileName) =>
         $"{Path.GetFileNameWithoutExtension(fileName)}_{DateTime.UtcNow:yyyyMMddHHmmss}{Path.GetExtension(fileName)}";
+
+
+    /// <summary>
+    /// Starts automatic machine translation for a source document in Crowdin. 
+    /// <param name="externalFileId">The external file ID of the source document in Crowdin.</param>
+    /// <param name="languageIds">The list of target language IDs for which to apply machine translation.</param>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    /// https://support.crowdin.com/developer/api/v2/#tag/Translations/operation/api.projects.pre-translations.getMany
+    public async Task StartAutoTranslationAsync(long externalFileId, string languageId)
+{
+    await _client.Translations.ApplyPreTranslation(_projectId, new ApplyPreTranslationRequest
+    {
+        LanguageIds = new List<string> { languageId }, //Lists since the API Can do multiple requests. 
+        FileIds = new List<long> { externalFileId },
+        Method = PreTranslationMethod.Mt,   //Method for translation
+        EngineId = 12345 // replace with our MT engine ID from Crowdin
+    });
+}
+
 }

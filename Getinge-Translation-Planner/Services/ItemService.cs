@@ -5,10 +5,11 @@ using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Globalization;
+using Getinge_Translation_Planner.DataModels;
 
 namespace Getinge_Translation_Planner.Services;
 
-public class ItemService(IDbContextFactory<AppDbContext> factory)
+public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService emailService)
 {
 
     // <summary>
@@ -170,9 +171,22 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         {
             return false;
         }
+
         task.Status = TranslationStatus.Pending;
         db.TranslationTask.Update(task);
         await db.SaveChangesAsync();
+
+        var data = new TranslationEmailData
+        {
+            Username = task.User.Name,
+            ReceiverEmail = task.User.Email,
+            DocumentName = task.TranslationItem.ItemDescription,
+            TranslationDate = task.Deadline.ToString(),
+            CrowdinDocumentLink = ""
+        };
+
+        await emailService.NotifyTranslationScheduled(data);
+
         return true;
     }
 
@@ -180,6 +194,16 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     {
         await using var db = await factory.CreateDbContextAsync();
         return await db.TranslationItem.AsNoTracking().ToListAsync();
+    }
+
+    public async Task<List<TranslationTask>> GetUserSpecificTranslationTasksAsync(int userId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        var tasks = await db.TranslationTask.Where(t => t.UserId == userId)
+        .Include(t => t.TranslationItem).AsNoTracking().ToListAsync();
+
+        return tasks;
     }
 
 }

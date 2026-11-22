@@ -21,6 +21,11 @@ public interface ITranslationSystem
 
     /// <summary>Deletes the document and its translations. Called when the review window expires.</summary>
     Task DeleteAsync(long externalFileId);
+
+    /// <summary>
+    /// Starts the translation. 
+    /// </summary>
+    Task StartAutoTranslationAsync(long externalFileId, string languageId);
 }
 
 /// <summary>Status of one document in one target language.</summary>
