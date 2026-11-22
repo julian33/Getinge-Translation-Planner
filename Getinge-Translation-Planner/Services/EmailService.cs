@@ -12,51 +12,64 @@ public class EmailService(IConfiguration config)
     // The Getinge Translation Service Email, used for sending emails to clients
     private readonly string _getingeEmailAddress = config["Email:Address"]!;
     private readonly string _getingeEmailPassword = config["Email:AppPasswordKey"]!;
-    private readonly string _getingeEmailDisplayName= config["Email:DisplayName"]!;       
+    private readonly string _getingeEmailDisplayName = config["Email:DisplayName"]!;
+
+    private string _smtpHost = "smtp.gmail.com";
+    private int _smtpPort = 587;
+    private SecureSocketOptions _smtpOptions = SecureSocketOptions.StartTls;
 
     private async Task<bool> SendEmailAsyncInternal(string recipientEmail, string emailTitle, string emailBody)
     {
-        MimeMessage message = new MimeMessage();
-
-        // We catch high risk exceptions like recipient email being invalid.
-        message.From.Add(new MailboxAddress(_getingeEmailDisplayName, _getingeEmailAddress));
+        // Catch EVERY potential escaping exception.
         try
         {
-            message.To.Add(MailboxAddress.Parse(recipientEmail));
-        }
-        catch (MimeKit.ParseException ex)
-        {
-            Console.WriteLine("Error in parsing the recipientEmail");
-            Console.WriteLine(ex.GetType().Name);
-            Console.WriteLine(ex.Message);
-            return false;
-        }
+            MimeMessage message = new MimeMessage();
+            // We catch high risk exceptions like recipient email being invalid.
+            message.From.Add(new MailboxAddress(_getingeEmailDisplayName, _getingeEmailAddress));
+            try
+            {
+                message.To.Add(MailboxAddress.Parse(recipientEmail));
+            }
+            catch (MimeKit.ParseException ex)
+            {
+                Console.WriteLine("Error in parsing the recipientEmail");
+                Console.WriteLine(ex.GetType().Name);
+                Console.WriteLine(ex.Message);
+                return false;
+            }
 
-        message.Subject = emailTitle;
-        message.Body = new TextPart("plain") { Text = emailBody };
+            message.Subject = emailTitle;
+            message.Body = new TextPart("plain") { Text = emailBody };
 
-        using SmtpClient smtp = new SmtpClient();
+            using SmtpClient smtp = new SmtpClient();
 
-        // establish a secure connection to googles simple mail transfer protocol
-        await smtp.ConnectAsync("smtp.gmail.com", 587, SecureSocketOptions.StartTls);
+            // establish a secure connection to googles simple mail transfer protocol
+            await smtp.ConnectAsync(_smtpHost, _smtpPort, _smtpOptions);
 
-        await smtp.AuthenticateAsync(_getingeEmailAddress, _getingeEmailPassword);
+            await smtp.AuthenticateAsync(_getingeEmailAddress, _getingeEmailPassword);
 
-        // We catch high risk exceptions regarding actually sending the email.
-        try
-        {
-            await smtp.SendAsync(message);
+            // We catch high risk exceptions regarding actually sending the email.
+            try
+            {
+                await smtp.SendAsync(message);
+            }
+            catch(Exception ex)
+            {
+                Console.WriteLine("Error in sending the email");
+                Console.WriteLine(ex.GetType().Name);
+                Console.WriteLine(ex.Message);
+                return false;
+            }
+
+            await smtp.DisconnectAsync(true);
         }
         catch(Exception ex)
         {
-            Console.WriteLine("Error in sending the email");
+            Console.WriteLine("Error somewhere in SendEmailAsyncInternal");
             Console.WriteLine(ex.GetType().Name);
             Console.WriteLine(ex.Message);
             return false;
         }
-
-        await smtp.DisconnectAsync(true);
-
         return true;
     }
 
@@ -69,18 +82,8 @@ public class EmailService(IConfiguration config)
     /// <param name="emailBody">The main Body text of the Email</param>
     public async Task<bool> SendEmailAsync(string recipientEmail, string emailTitle, string emailBody)
     {
-        bool result = false;
-        // for safety ensure any uncaught exception is caught here.
-        try
-        {
-            result = await SendEmailAsyncInternal(recipientEmail, emailBody, emailTitle);
-        } 
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex.GetType().Name);
-            Console.WriteLine(ex.Message);
-        }
-       return result;
+        bool result = await SendEmailAsyncInternal(recipientEmail, emailTitle, emailBody);
+        return result;
     }
 
     /// <summary>
