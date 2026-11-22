@@ -88,7 +88,7 @@
 
         try
         {
-            await ItemService.ConnectItemToTaskAsync(SelectedCatalogue, CurrentUser.CurrentUser.UserId, SelectedDate.Value);
+            await ItemService.ConnectItemToTaskAsync(SelectedCatalogue, CurrentUser.CurrentUser.UserId, SelectedDate.Value, 0);
 
             ErrorMessage = "Translation Task created!";
         }

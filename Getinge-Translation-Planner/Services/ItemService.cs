@@ -64,7 +64,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     }
 
     
-    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline)
+    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline, long externalFileId)
     {
         if (deadline <= DateTime.UtcNow) {
             throw new ArgumentException("deadline must be in the future", nameof(deadline));
@@ -89,7 +89,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
             UserId = userId,
             PostTime = DateTime.UtcNow,
             Deadline = deadline.ToUniversalTime(), // store deadline in UTC to avoid timezone issues
-            Status = TranslationStatus.Created
+            Status = TranslationStatus.Created,
+            ExternalFileId = externalFileId
             };
 
         db.Set<TranslationTask>().Add(task);
