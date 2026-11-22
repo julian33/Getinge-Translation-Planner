@@ -18,7 +18,7 @@ public class TranslationOrderService
         while (DateTime.UtcNow < deadline)
         {
             var status = await _translationSystem.GetStatusAsync(fileId);
-            var words = status.FirstOrDefault()?.WordsTotal ?? 0;
+            var words = status.FirstOrDefault(s => s.WordsTotal > 0)?.WordsTotal ?? 0;
             if (words > 0)
             {
                 return (fileId, words);

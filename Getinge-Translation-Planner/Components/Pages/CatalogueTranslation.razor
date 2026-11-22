@@ -1,131 +1,193 @@
 @page "/CatalogueTranslation"
 @rendermode InteractiveServer
+
 @inject ItemService ItemService
 @inject CurrentUserService CurrentUser
 @inject ITranslationSystem TranslationSystem
+
 @using Getinge_Translation_Planner.Model
 @using Getinge_Translation_Planner.Services
-
-
 
 <div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
 
     <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
 
-    <select @bind="SelectedCatalogue" style="margin-bottom: 50px;">
-        <option value="">Select An Option</option>
+    @if (loading)
+    {
+        <p>Loading Crowdin Data</p>
+    }
+    else
+    {
+        <h2>Select Document</h2>
 
-        @foreach (var item in CatalogueItems)
+        <input type="search"
+        placeholder="Search Catalogue..."
+        @bind="SearchTerm"
+        @bind:event="oninput"
+        style="margin-bottom: 15px;" />
+
+        @if (!FilteredFiles.Any())
         {
-            <option value="@item.ItemId">
-                @item.ItemDescription
-            </option>
+            <p>No matching documents found in the catalogue</p>
         }
-    </select>
-
-    <h1 style="margin-bottom: 20px;">Select Target Language</h1>
-    <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
-        <option value="">Select An Option</option>
-        @foreach (var language in AvailableLanguages)
+        else
         {
-            <option value="@language">@language</option>
-        }
-    </select>
+            <select @bind="SelectedCatalogue" style="margin-bottom: 30px;">
+                <option value="0">Select a Document</option>
+                @foreach (var file in FilteredFiles)
+                {
+                    <option value="@file.Id">
+                        @(file.Title ?? file.Name)
+                    </option>
+                }
+            </select>
 
-    <label>Choose Submition Date:</label>
+            <h1 style="margin-bottom: 20px;">Select Target Language</h1>
+        <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
+            <option value="">Select An Option</option>
+            @foreach (var language in AvailableLanguages)
+            {
+                <option value="@language">@language</option>
+            }
+        </select>
+        }
+    }
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <p style="color: red;">@ErrorMessage</p>
+    }
+
+    <label>Choose Submission Date:</label>
     <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate"/>
 
-    <button @onclick="CreateTranslationTask">
-        Request Translation
+    <button @onclick="SendAsync" disabled="@(!CanSend)">
+        @(sending ? "Creating Task..." : "Request Translation")
     </button>
+    @if (!string.IsNullOrEmpty(success))
+    {
+        <p style="color: green;">@success</p>
+    }
 
-    <p>@ErrorMessage</p>
-
-    <!-- for testing purposes will be removed -->
-    <button @onclick="CreateTestItem">
-        Create Test Item
-    </button>   
 
 </div>
 
-
 @code{
-    private int SelectedCatalogue;
+    // note i made upload document first so a lot of code will be the same
+    private String ErrorMessage = "";
     private String SelectedLanguage = "";
     private DateTime? SelectedDate;
-    private List<TranslationItem> CatalogueItems = [];
-    private IReadOnlyList<string> AvailableLanguages = [];
-    private string ErrorMessage = "";
+    private long SelectedCatalogue;
+    private IReadOnlyList<String> AvailableLanguages = [];
+    private bool loading = true;
+    private bool sending;
+    private string? success;
+    private IReadOnlyList<TranslationFile> CatalogueFiles = [];
+    private IEnumerable<TranslationFile> FilteredFiles => CatalogueFiles.Where(file =>
+        (file.Title ?? file.Name).Contains(
+            SearchTerm,
+            StringComparison.OrdinalIgnoreCase));
+    private string SearchTerm = "";
 
-    protected override async Task OnInitializedAsync()
+    private bool CanSend =>
+        !sending && !loading && SelectedCatalogue != 0 && !string.IsNullOrEmpty(SelectedLanguage) && SelectedDate.HasValue && SelectedDate.Value.Date > DateTime.Today;
+
+
+    // Load after the first render, so the page shows "Loading..." instead of hanging.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        CatalogueItems = await ItemService.GetAllTranslationItemsAsync();
-        AvailableLanguages = await TranslationSystem.GetTargetLanguagesAsync();
-    }
-
-    private async Task CreateTranslationTask()
-    {
-        ErrorMessage = "";
-        if (SelectedCatalogue == 0)
-
-        {
-            ErrorMessage = "Please select an item from the catalogue";
-            return;
-        }
-
-        if (SelectedDate == null)
-        {
-            ErrorMessage = "Please selected a valid deadline";
-            return;
-        }
-
-        if (CurrentUser.CurrentUser == null)
-        {
-            <!-- Should not be able to happen but is there for extra security -->
-            ErrorMessage = "You must be logged in";
-            return;
-        }
+        if (!firstRender) return;
 
         try
         {
-            await ItemService.ConnectItemToTaskAsync(SelectedCatalogue, CurrentUser.CurrentUser.UserId, SelectedDate.Value, 0);
+            var filesTask = TranslationSystem.GetAllFilesAsync();
+            var languageTask = TranslationSystem.GetTargetLanguagesAsync();
 
-            ErrorMessage = "Translation Task created!";
+            await Task.WhenAll(filesTask, languageTask);
+
+            CatalogueFiles = filesTask.Result;
+            AvailableLanguages = languageTask.Result;
         }
         catch (Exception ex)
         {
-            ErrorMessage = ex.Message;
+            ErrorMessage = $"Could not load data from Crowdin: {ex.Message}";
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
         }
     }
 
-
-    <!-- for testing should be removed later-->
-    private async Task CreateTestItem()
-{
-    if (CurrentUser.CurrentUser == null)
+    private async Task<int> GetWordCountAsync(long fileId)
     {
-        ErrorMessage = "You must be logged in.";
-        return;
+        var status = await TranslationSystem.GetStatusAsync(fileId);
+
+        return status.FirstOrDefault(s => s.WordsTotal > 0)?.WordsTotal ?? 0;
     }
 
-    try
+    private async Task SendAsync()
     {
-        await ItemService.CreateItemAsync(
-            CurrentUser.CurrentUser.UserId,
-            "Test Translation Document",
-            "German",
-            "English",
-            1000,
-            "1.0"
-        );
+        if (!CanSend) return;
 
-        CatalogueItems = await ItemService.GetAllTranslationItemsAsync();
+        var user = CurrentUser.CurrentUser;
 
-        ErrorMessage = "Test item created!";
+        if (user == null)
+        {
+            ErrorMessage = "You must be logged in.";
+            return;
+        }
+
+        if (SelectedDate == null || SelectedDate.Value.Date <= DateTime.Today)
+        {
+            ErrorMessage = "Please select a deadline in the future.";
+            return;
+        }
+
+        sending = true;
+        ErrorMessage = "";
+        success = null;
+
+        try
+        {
+            var selectedFile = CatalogueFiles.FirstOrDefault(file => file.Id == SelectedCatalogue);
+
+            if (selectedFile == null)
+            {
+                throw new InvalidOperationException("The selected document could not be found");
+            }
+            int wordCount = await GetWordCountAsync(SelectedCatalogue);
+
+            if (wordCount <= 0)
+            {
+                throw new InvalidOperationException("Could not retrieve a valid word count for this document.");
+            }
+
+            // Creating translationItem
+            var item = await ItemService.CreateItemAsync(
+                user.UserId,
+                selectedFile.Title ?? selectedFile.Name,
+                SelectedLanguage,
+                "default",
+                wordCount,
+                "1");
+
+            // creating task
+            await ItemService.ConnectItemToTaskAsync(
+                item.ItemId,
+                user.UserId,
+                SelectedDate.Value,
+                SelectedCatalogue);
+
+            success = $"Translation request created successfully for {selectedFile.Name}!";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not create translation request: {ex.Message}";
+        }
+        finally
+        {
+            sending = false;
+        }
     }
-    catch (Exception ex)
-    {
-        ErrorMessage = ex.Message;
-    }
-}   
 }
