@@ -19,6 +19,10 @@ builder.Services.AddScoped<EmailService>();
 builder.Services.AddScoped<CurrentUserService>();
 builder.Services.AddScoped<RoleService>();
 builder.Services.AddScoped<ItemService>();
+builder.Services.AddScoped<ITranslationSystem, CrowdinTranslationSystem>();
+builder.Services.AddScoped<ITranslationSyncService, TranslationSyncService>();
+builder.Services.AddScoped<TranslationOrderService>();
+builder.Services.AddHostedService<TranslationSyncWorker>();
 
 // Add services to the container.
 builder.Services.AddHttpClient<ITranslationSystem, CrowdinTranslationSystem>();

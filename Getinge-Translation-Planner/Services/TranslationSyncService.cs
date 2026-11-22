@@ -12,16 +12,16 @@ public interface ITranslationSyncService
 public class TranslationSyncService : ITranslationSyncService
 {
     private readonly ITranslationSystem _translationSystem;
-    private readonly AppDbContext _db;                     
+    private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ILogger<TranslationSyncService> _log;
 
     // <summary>
     // Constructor for the TranslationSyncService class. Initializes the service with a translation system, database context, and logger.
     // </summary>
-    public TranslationSyncService (ITranslationSystem translationSystem, AppDbContext db, ILogger<TranslationSyncService> log)
+    public TranslationSyncService (ITranslationSystem translationSystem, IDbContextFactory<AppDbContext> factory, ILogger<TranslationSyncService> log)
     {
         _translationSystem = translationSystem;
-        _db = db;
+        _factory = factory;
         _log = log;
     }
 
@@ -30,31 +30,32 @@ public class TranslationSyncService : ITranslationSyncService
     // </summary>
     public async Task SyncPendingAsync(CancellationToken ct)
     {
-        var pending = await _db.TranslationTask
+        //Create a new database context for the operation. This ensures that the context is fresh and not affected by any previous operations.
+        await using var db = await _factory.CreateDbContextAsync();
+        var pending = await db.TranslationTask
             .Include(t => t.TranslationItem)
-            .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null)
+            .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null && t.ExternalProjectId != null)
             .ToListAsync(ct);
 
-        // Flere tasks kan høre til samme Crowdin-fil (ét sprog hver),
-        // så vi spørger Crowdin én gang pr. fil.
-
-        foreach (var group in pending.GroupBy(t => t.ExternalFileId!.Value))
+        // Group the pending translation tasks by their ExternalFileId to minimize the number of API calls to Crowdin.
+        foreach (var group in pending.GroupBy(t => (FileId: t.ExternalFileId!.Value, ProjectId: t.ExternalProjectId!.Value)))
         {
+            // Check if the operation has been canceled before proceeding with the synchronization.
             ct.ThrowIfCancellationRequested();
 
             try
             {
-                var statuses = await _translationSystem.GetStatusAsync(group.Key);
+                var statuses = await _translationSystem.GetStatusAsync(group.Key.FileId);
 
                 foreach (var task in group)
                 {
                     var status = statuses.FirstOrDefault(s =>
-                        s.LanguageId.Equals(task.TranslationItem.Language, StringComparison.OrdinalIgnoreCase));
+                        s.LanguageId.Equals(task.TranslationItem.Language, StringComparison.OrdinalIgnoreCase)); // Find the status for the specific language of the translation task.
 
                     if (status is null)
                     {
                         _log.LogWarning("No Crowdin status for language {Lang} on file {FileId}",
-                            task.TranslationItem.Language, group.Key);
+                            task.TranslationItem.Language, group.Key.FileId);
                         continue;
                     }
 
@@ -75,8 +76,9 @@ public class TranslationSyncService : ITranslationSyncService
             }
         }
 
-        await _db.SaveChangesAsync(ct);
+        await db.SaveChangesAsync(ct);
     }
+}
 
     // <summary>
     // Background worker that periodically calls SyncPendingAsync to synchronize translation tasks with Crowdin.
@@ -114,5 +116,3 @@ public class TranslationSyncService : ITranslationSyncService
             while (await timer.WaitForNextTickAsync(ct));
         }
     }
-
-}
