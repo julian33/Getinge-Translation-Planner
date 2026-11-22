@@ -53,9 +53,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return item;
     }
 
-//<summary>
-// Function that deletes a translation item from the database. Returns true if the item was deleted, false if no item with the given itemId existed. 
-//</summary>
+///<summary>
+/// Function that deletes a translation item from the database. Returns true if the item was deleted, false if no item with the given itemId existed. 
+///</summary>
     public async Task<bool> DeleteItemAsync(int itemId)
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
@@ -64,7 +64,13 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return deleted > 0; // false if no item with the itemId existed
     }
 
-
+/// <summary>
+/// Function that connects a translation item to a translation task for a specific user with a given deadline.
+/// Throws exceptions if the deadline is in the past, if the item or user does not exist, or if the user already has a task for the item.
+/// </summary>
+/// <exception cref="ArgumentException"></exception>
+/// <exception cref="KeyNotFoundException"></exception>
+/// <exception cref="InvalidOperationException"></exception>
     public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline)
     {
         if (deadline <= DateTime.UtcNow) {
@@ -99,9 +105,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
 
         return task;
     }
-    // <summary>
-    // Function that takes a date and a quota and checks whether the quota for the week is already filled. 
-    // </summary>
+    /// <summary>
+    /// Function that takes a date and a quota and checks whether the quota for the week is already filled. 
+    /// </summary>
     public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, TranslationItem item)
     {
 
@@ -140,9 +146,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return countOfWords + item.WordCount > Quota;
     }
 
-    // <summary>
-    // Function that suggests the next available date for a translation task based on the weekly quota.
-    // </summary>
+    /// <summary>
+    /// Function that suggests the next available date for a translation task based on the weekly quota.
+    /// </summary>
     public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item)
     {
         if (!await IsQuotaMetAsync(dateTime, quota, item))
@@ -161,9 +167,10 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return dateTime;
     }
 
-    // <summary>
-    // Function that queues a translation task for processing if the weekly quota is not met. Returns true if the task was queued, false if the weekly quota is already met. 
-    // </summary>
+    /// <summary>
+    /// Function that queues a translation task for processing if the weekly quota is not met. 
+    /// Returns true if the task was queued, false if the weekly quota is already met. 
+    /// </summary>
     public async Task<bool> QueueTranslation(TranslationTask task, int quota)
     {   
         await using var db = await factory.CreateDbContextAsync(); // new db context
