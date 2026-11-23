@@ -12,12 +12,13 @@ public class CurrentUserService(UserService users)
     return CurrentUser != null;
     }
 
-    public async Task LoginAsync(string name) //Login function. Set current user 
+    public async Task<bool> TryLoginAsync(string name)
     {
         var found = await users.GetUserByNameAsync(name);
-        if (found == null) throw new KeyNotFoundException($"user '{name}' does not exist");
+        if (found is null) return false;
 
         CurrentUser = found;
+        return true;
     }
 
     public void Logout()

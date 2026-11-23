@@ -13,7 +13,9 @@ public class CrowdinTranslationSystem : ITranslationSystem
     private readonly CrowdinApiClient _client;
     private readonly HttpClient _http;
     private readonly IConfiguration _config;
-    private readonly long _projectId;
+    private long ProjectId => _config.GetValue<long>("Crowdin:ProjectId") is > 0 and var projectId
+        ? projectId
+        : throw new InvalidOperationException("Configure Crowdin:ProjectId before using Crowdin.");
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CrowdinApiService"/> class.
@@ -25,16 +27,11 @@ public class CrowdinTranslationSystem : ITranslationSystem
         _client = client;
         _http = http;
         _config = config;
-
-        _projectId = config.GetValue<long>("Crowdin:ProjectId");
-        if (_projectId == 0)
-            throw new InvalidOperationException(
-                "Crowdin:ProjectId is missing from user secrets");
     }
 
     public async Task<IReadOnlyList<string>> GetTargetLanguagesAsync()
     {
-        var project = await _client.ProjectsGroups.GetProject<Project>(_projectId);
+        var project = await _client.ProjectsGroups.GetProject<Project>(ProjectId);
         return project.TargetLanguageIds;
     }
 
@@ -45,7 +42,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
 
         for (int offset = 0; ; offset += limit)
         {
-            var page = await _client.SourceFiles.ListDirectories(_projectId, limit: limit, offset: offset);
+            var page = await _client.SourceFiles.ListDirectories(ProjectId, limit: limit, offset: offset);
 
             folders.AddRange(page.Data.Select(d => new TranslationFolder(
                 new FolderId(d.Id.ToString()),
@@ -83,7 +80,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
 
         var storage = await _client.Storage.AddStorage(content, fileName);
 
-        var file = await _client.SourceFiles.AddFile(_projectId, new AddFileRequest
+        var file = await _client.SourceFiles.AddFile(ProjectId, new AddFileRequest
         {
             StorageId = storage.Id,
             Name = MakeUniqueName(fileName),
@@ -101,7 +98,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// <returns>A list of status records.</returns>
     public async Task<IReadOnlyList<TranslationLanguageStatus>> GetStatusAsync(long externalFileId)
     {
-        var page = await _client.TranslationStatus.GetFileProgress(_projectId, externalFileId, limit: 500);
+        var page = await _client.TranslationStatus.GetFileProgress(ProjectId, externalFileId, limit: 500);
 
         return page.Data
             .Select(p => new TranslationLanguageStatus(p.LanguageId, p.Words.Total, p.TranslationProgress, p.ApprovalProgress))
@@ -119,7 +116,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     public async Task<Stream> DownloadTranslationAsync(long externalFileId, string languageId)
     {
         // Crowdin builds the translated file and returns a short-lived download link.
-        var build = await _client.Translations.BuildProjectFileTranslation(_projectId, externalFileId,
+        var build = await _client.Translations.BuildProjectFileTranslation(ProjectId, externalFileId,
             new BuildProjectFileTranslationRequest { TargetLanguageId = languageId });
         var url = build.Link?.Url ?? throw new InvalidOperationException($"Crowdin returned no download link for file {externalFileId} ({languageId}).");
 
@@ -133,7 +130,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// <param name="projectId"></param>
     /// <returns></returns>
     public Task DeleteAsync(long externalFileId) =>
-        _client.SourceFiles.DeleteFile(_projectId, externalFileId);
+        _client.SourceFiles.DeleteFile(ProjectId, externalFileId);
 
     public async Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync()
     {
@@ -143,7 +140,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
         for (int offset = 0; ; offset += limit)
         {
             var page = await _client.SourceFiles.ListFiles<FileCollectionResource>(
-                _projectId, limit: limit, offset: offset);
+                ProjectId, limit: limit, offset: offset);
 
             files.AddRange(page.Data.Select(f =>
                 new TranslationFile(f.Id, f.Name, f.Title, f.Type.ToString(), f.DirectoryId)));

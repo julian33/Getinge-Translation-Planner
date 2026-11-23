@@ -96,7 +96,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationItem");
+                    b.ToTable("TranslationItem", (string)null);
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationTask", b =>
@@ -127,7 +127,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationTask");
+                    b.ToTable("TranslationTask", (string)null);
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
