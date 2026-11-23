@@ -22,7 +22,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         }
         if (string.IsNullOrWhiteSpace(language)) {
             throw new ArgumentException("a target language must be given", nameof(language));
-        }
+        }   
         if (string.IsNullOrWhiteSpace(sourceLanguage)) {
             throw new ArgumentException("a source language must be given", nameof(sourceLanguage));
         }
@@ -63,8 +63,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         return deleted > 0; // false if no item with the itemId existed
     }
 
-
-    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline)
+    
+    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline, long externalFileId)
     {
         if (deadline <= DateTime.UtcNow) {
             throw new ArgumentException("deadline must be in the future", nameof(deadline));
@@ -89,7 +89,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
             UserId = userId,
             PostTime = DateTime.UtcNow,
             Deadline = deadline.ToUniversalTime(), // store deadline in UTC to avoid timezone issues
-            Status = TranslationStatus.Created
+            Status = TranslationStatus.Created,
+            ExternalFileId = externalFileId
             };
 
         db.Set<TranslationTask>().Add(task);
