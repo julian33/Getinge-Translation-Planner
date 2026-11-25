@@ -18,6 +18,11 @@ public interface ITranslationSystem
 
     Task DeleteAsync(long externalFileId);
 
+    /// <summary>
+    /// Starts the translation. 
+    /// </summary>
+    Task StartAutoTranslationAsync(long externalFileId, string languageId);
+  
     Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync();
 
     Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync();
