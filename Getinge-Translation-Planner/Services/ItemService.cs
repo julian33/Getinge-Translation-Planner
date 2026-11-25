@@ -23,7 +23,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         }
         if (string.IsNullOrWhiteSpace(language)) {
             throw new ArgumentException("a target language must be given", nameof(language));
-        }
+        }   
         if (string.IsNullOrWhiteSpace(sourceLanguage)) {
             throw new ArgumentException("a source language must be given", nameof(sourceLanguage));
         }
@@ -64,14 +64,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return deleted > 0; // false if no item with the itemId existed
     }
 
-/// <summary>
-/// Function that connects a translation item to a translation task for a specific user with a given deadline.
-/// Throws exceptions if the deadline is in the past, if the item or user does not exist, or if the user already has a task for the item.
-/// </summary>
-/// <exception cref="ArgumentException"></exception>
-/// <exception cref="KeyNotFoundException"></exception>
-/// <exception cref="InvalidOperationException"></exception>
-    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline)
+    
+    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline, long externalFileId)
     {
         if (deadline <= DateTime.UtcNow) {
             throw new ArgumentException("deadline must be in the future", nameof(deadline));
@@ -96,7 +90,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
             UserId = userId,
             PostTime = DateTime.UtcNow,
             Deadline = deadline.ToUniversalTime(), // store deadline in UTC to avoid timezone issues
-            Status = TranslationStatus.Created
+            Status = TranslationStatus.Created,
+            ExternalFileId = externalFileId
             };
 
         db.Set<TranslationTask>().Add(task);

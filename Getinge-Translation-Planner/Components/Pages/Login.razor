@@ -1,30 +1,38 @@
-@page "/login"
-@inject CurrentUserService CurrentUser
-@inject NavigationManager Nav
+@page "/"
+@layout LoginLayout
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject CurrentUserService Session
 
-@using Getinge_Translation_Planner.Services
+<PageTitle>Login</PageTitle>
 
-<h1>Login</h1>
-<EditForm Model="this" OnSubmit="LoginAsync" FormName="login">
-    <InputText @bind-Value="username" />
-    <button type="submit">Log in</button>
-</EditForm>
-<p>@message</p>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
+    <h1>Sign in</h1>
+    <input style="margin-bottom: 5px;" type="text" id="username" placeholder="Enter Username" @bind="Username"/>
+    <button @onclick="SignInPlaceholder">Sign in</button>
+    <p>@ErrorMessage</p>
+</div>
+
 
 @code {
-    private string username = "";
-    private string? message;
-
-    private async Task LoginAsync()
+    private String Username = "";
+    private String ErrorMessage = "";
+    private async Task SignInPlaceholder()
     {
-        try
+        var destination = Username switch
         {
-            await CurrentUser.LoginAsync(username);
-            Nav.NavigateTo("/");
-        }
-        catch (KeyNotFoundException ex)
+            "user" or "Admin" => "/Home",
+            "coordinator" => "/Coordinator",
+            _ => null
+        };
+
+        if (destination is null || !await Session.TryLoginAsync(Username))
         {
-            message = ex.Message;
+            ErrorMessage = "Invalid username";
+            return;
         }
+
+        ErrorMessage = "";
+        Navigation.NavigateTo(destination);
     }
 }

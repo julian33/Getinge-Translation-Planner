@@ -39,20 +39,18 @@ public class TranslationSyncService : ITranslationSyncService
         await using var db = await _factory.CreateDbContextAsync();
         var pending = await db.TranslationTask
             .Include(t => t.TranslationItem)
-            .Include(t => t.User)
-            .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null)
+            .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null && t.ExternalProjectId != null)
             .ToListAsync(ct);
 
         // Group the pending translation tasks by their ExternalFileId to minimize the number of API calls to Crowdin.
-        foreach (var group in pending.GroupBy(t => t.ExternalFileId!.Value))
+        foreach (var group in pending.GroupBy(t => (FileId: t.ExternalFileId!.Value, ProjectId: t.ExternalProjectId!.Value)))
         {
             // Check if the operation has been canceled before proceeding with the synchronization.
             ct.ThrowIfCancellationRequested();
 
             try
             {
-                // Fetch the status of the translation tasks from Crowdin for the current group of tasks.
-                var statuses = await _translationSystem.GetStatusAsync(group.Key);
+                var statuses = await _translationSystem.GetStatusAsync(group.Key.FileId);
 
                 foreach (var task in group)
                 {
@@ -72,7 +70,7 @@ public class TranslationSyncService : ITranslationSyncService
                     if (status is null)
                     {
                         _log.LogWarning("No Crowdin status for language {Lang} on file {FileId}",
-                            task.TranslationItem.Language, group.Key);
+                            task.TranslationItem.Language, group.Key.FileId);
                         continue;
                     }
                     
