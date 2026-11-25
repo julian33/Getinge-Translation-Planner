@@ -8,6 +8,7 @@ public record TaskRow(
     int ItemId,
     int UserId,
     string UserName,
+    string UserEmail,
     string ItemDescription,
     string SourceLanguage,
     string Language,
@@ -20,6 +21,14 @@ public record TaskRow(
 public class TaskService(IDbContextFactory<AppDbContext> factory)
 {
     public const string DateFormat = "yyyy-MM-dd HH:mm";
+    public static readonly string[] Languages = ["English", "Danish", "German", "Swedish"];
+
+    public async Task<List<TranslationItem>> GetItemsAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        return await db.Set<TranslationItem>().AsNoTracking().OrderBy(i => i.ItemDescription).ToListAsync();
+    }
 
     public async Task<List<TaskRow>> GetTasksAsync()
     {
@@ -27,13 +36,21 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
 
         return await db.Set<TranslationTask>()
             .Select(t => new TaskRow(
-                t.ItemId, t.UserId, t.User.Name, t.TranslationItem.ItemDescription, t.TranslationItem.SourceLanguage,
+                t.ItemId, t.UserId, t.User.Name, t.User.Email, t.TranslationItem.ItemDescription, t.TranslationItem.SourceLanguage,
                 t.TranslationItem.Language, t.TranslationItem.WordCount, t.TranslationItem.Version, t.PostTime, t.Deadline))
             .ToListAsync();
     }
 
+    public async Task DeleteAsync(int itemId, int userId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        await db.Set<TranslationTask>().Where(t => t.ItemId == itemId && t.UserId == userId).ExecuteDeleteAsync();
+    }
+
     // updates a field of a task. field is a property inside a TaskRow. The item fields are shared by every task on the item.
-    public async Task UpdateFieldAsync(int itemId, int userId, string field, string value)
+    // returns the task's key, which changes when the item or user is changed
+    public async Task<(int ItemId, int UserId)> UpdateFieldAsync(int itemId, int userId, string field, string value)
     {
         value = value.Trim();
 
@@ -48,23 +65,23 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
 
         switch (field)
         {
-            case nameof(TaskRow.ItemDescription):
-                item.ItemDescription = Required(value, "description");
-                break;
+            case nameof(TaskRow.ItemId):
+                if (!int.TryParse(value, out var newItemId) || !await db.Set<TranslationItem>().AnyAsync(i => i.ItemId == newItemId)) {
+                    throw new ArgumentException("the item does not exist");
+                }
+                return await MoveAsync(db, task, newItemId, task.UserId);
+            case nameof(TaskRow.UserName):
+                var user = await db.Users.FirstOrDefaultAsync(u => u.Name == value)
+                    ?? throw new ArgumentException($"no user named '{value}'");
+                return await MoveAsync(db, task, task.ItemId, user.UserId);
             case nameof(TaskRow.SourceLanguage):
-                item.SourceLanguage = Required(value, "source language");
+                item.SourceLanguage = AllowedLanguage(value);
                 break;
             case nameof(TaskRow.Language):
-                item.Language = Required(value, "target language");
+                item.Language = AllowedLanguage(value);
                 break;
             case nameof(TaskRow.Version):
                 item.Version = value;
-                break;
-            case nameof(TaskRow.WordCount):
-                if (!int.TryParse(value, out var wordCount) || wordCount <= 0) {
-                    throw new ArgumentException("word count must be a whole number greater than 0");
-                }
-                item.WordCount = wordCount;
                 break;
             case nameof(TaskRow.Deadline):
                 if (!DateTime.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var deadline)) {
@@ -80,13 +97,26 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
         }
 
         await db.SaveChangesAsync();
+        return (itemId, userId);
     }
 
-    private static string Required(string value, string name)
+    // the key can't be changed in place, so the task is replaced
+    private static async Task<(int ItemId, int UserId)> MoveAsync(AppDbContext db, TranslationTask task, int itemId, int userId)
     {
-        if (string.IsNullOrWhiteSpace(value)) {
-            throw new ArgumentException($"{name} cannot be empty");
+        if (itemId == task.ItemId && userId == task.UserId) {
+            return (itemId, userId);
         }
-        return value;
+        if (await db.Set<TranslationTask>().AnyAsync(t => t.ItemId == itemId && t.UserId == userId)) {
+            throw new ArgumentException("that user already has a task on that item");
+        }
+
+        db.Remove(task);
+        db.Add(new TranslationTask { ItemId = itemId, UserId = userId, PostTime = task.PostTime, Deadline = task.Deadline });
+        await db.SaveChangesAsync();
+        return (itemId, userId);
     }
+
+    private static string AllowedLanguage(string value) =>
+        Languages.FirstOrDefault(l => l.Equals(value, StringComparison.OrdinalIgnoreCase))
+        ?? throw new ArgumentException($"language must be one of {string.Join(", ", Languages)}");
 }

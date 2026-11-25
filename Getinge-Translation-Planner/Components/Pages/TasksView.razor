@@ -3,9 +3,12 @@
 @inject RoleService RoleService
 @inject CurrentUserService CurrentUserService
 @inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject EmailService EmailService
 
 <PageTitle>Tasks View</PageTitle>
 <h1>Tasks View</h1>
+<h2>Double click a field to edit. Not all fields can be edited</h2>
 
 <table class="table table-bordered">
 
@@ -15,6 +18,7 @@
             {
                 <th role="button" @onclick="() => SortBy(col.Field)">@col.Header @Arrow(col.Field)</th>
             }
+            <th></th>
         </tr>
     </thead>
 
@@ -28,7 +32,18 @@
                     <td class="@CellClass(cell)" title="@(cell == resultCell ? resultMessage : null)"
                         
                         @ondblclick="() => StartEdit(cell, row, col)">
-                        @if (cell == editing)
+                        @if (cell == editing && Options(col.Field) is { } options)
+                        {
+                            <select class="form-select form-select-sm" @ref="editInput"
+                                    @bind="editValue" @bind:after="SaveAsync"
+                                    @onkeydown="OnEditKeyDown" @onblur="() => editing = null">
+                                @foreach (var (value, text) in options)
+                                {
+                                    <option value="@value">@text</option>
+                                }
+                            </select>
+                        }
+                        else if (cell == editing)
                         {
                             <input class="form-control form-control-sm" @ref="editInput"
                                    @bind="editValue" @bind:event="oninput"
@@ -41,6 +56,9 @@
 
                     </td>
                 }
+                <td class="text-center align-middle">
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(row)">Delete</button>
+                </td>
             </tr>
         }
     </tbody>
@@ -62,17 +80,18 @@
 
     private static readonly Column[] Columns =
     [
-        new(nameof(TaskRow.ItemDescription), "Item", r => r.ItemDescription, true),
+        new(nameof(TaskRow.ItemId), "Item", r => r.ItemDescription, true),
         new(nameof(TaskRow.SourceLanguage), "Source language", r => r.SourceLanguage, true),
         new(nameof(TaskRow.Language), "Target language", r => r.Language, true),
-        new(nameof(TaskRow.WordCount), "Words", r => r.WordCount, true),
+        new(nameof(TaskRow.WordCount), "Words", r => r.WordCount, false),
         new(nameof(TaskRow.Version), "Version", r => r.Version, true),
-        new(nameof(TaskRow.UserName), "Requested by", r => r.UserName, false),
+        new(nameof(TaskRow.UserName), "Requested by", r => r.UserName, true),
         new(nameof(TaskRow.PostTime), "Created", r => r.PostTime, false),
         new(nameof(TaskRow.Deadline), "Deadline", r => r.Deadline, true),
     ];
 
     private List<TaskRow> rows = [];
+    private List<TranslationItem> items = [];
     private string sortField = nameof(TaskRow.Deadline);
     private bool sortDescending;
 
@@ -110,6 +129,7 @@
     private async Task LoadAsync()
     {
         rows = await TaskService.GetTasksAsync();
+        items = await TaskService.GetItemsAsync();
         ApplySort();
     }
 
@@ -137,7 +157,7 @@
 
         ClearResult();
         editing = cell;
-        editValue = Display(col.Value(row));
+        editValue = col.Field == nameof(TaskRow.ItemId) ? row.ItemId.ToString() : Display(col.Value(row));
         focusEditInput = true;
     }
 
@@ -153,13 +173,16 @@
 
         editing = null;
         resultCell = cell;
+        var before = rows.First(r => r.ItemId == cell.ItemId && r.UserId == cell.UserId);
 
         try
         {
-            await TaskService.UpdateFieldAsync(cell.ItemId, cell.UserId, cell.Field, editValue);
+            var (itemId, userId) = await TaskService.UpdateFieldAsync(cell.ItemId, cell.UserId, cell.Field, editValue);
+            resultCell = cell with { ItemId = itemId, UserId = userId };
             resultOk = true;
             resultMessage = null;
             await LoadAsync(); // item fields are shared, so other rows may have changed too
+            NotifyUpdated(before, itemId, userId, cell.Field);
         }
         catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException)
         {
@@ -168,11 +191,52 @@
         }
     }
 
+    // mails everyone whose task changed: the old and new requester, and everyone on the item if an item field changed
+    private void NotifyUpdated(TaskRow before, int itemId, int userId, string field)
+    {
+        var after = rows.FirstOrDefault(r => r.ItemId == itemId && r.UserId == userId);
+        var col = Columns.First(c => c.Field == field);
+        if (after is null || Display(col.Value(before)) == Display(col.Value(after))) return;
+
+        var change = $"{col.Header}: {Display(col.Value(before))} -> {Display(col.Value(after))}";
+        var itemField = field is nameof(TaskRow.SourceLanguage) or nameof(TaskRow.Language) or nameof(TaskRow.Version);
+
+        var recipients = rows
+            .Where(r => r == after || (itemField && r.ItemId == itemId))
+            .Select(r => (r.UserName, r.UserEmail))
+            .Append((before.UserName, before.UserEmail))
+            .Distinct();
+
+        foreach (var (name, email) in recipients)
+        {
+            _ = EmailService.NotifyTaskUpdated(name, email, after.ItemDescription, change);
+        }
+    }
+
+    private async Task DeleteAsync(TaskRow row)
+    {
+        ClearResult();
+        editing = null;
+
+        if (!await JS.InvokeAsync<bool>("confirm", $"Delete the task '{row.ItemDescription}' for {row.UserName}?")) return;
+
+        await TaskService.DeleteAsync(row.ItemId, row.UserId);
+        _ = EmailService.NotifyTaskDeleted(row.UserName, row.UserEmail, row.ItemDescription);
+        await LoadAsync();
+    }
+
     private void ClearResult()
     {
         resultCell = null;
         resultMessage = null;
     }
+
+    private IEnumerable<(string Value, string Text)>? Options(string field) => field switch
+    {
+        nameof(TaskRow.ItemId) => items.Select(i => (i.ItemId.ToString(), $"{i.ItemDescription} (#{i.ItemId})")),
+        nameof(TaskRow.SourceLanguage) or nameof(TaskRow.Language) => TaskService.Languages.Select(l => (l, l)),
+        _ => null
+    };
 
     private string CellClass(Cell cell) => cell != resultCell ? "" : resultOk ? "table-success" : "table-danger";
 
