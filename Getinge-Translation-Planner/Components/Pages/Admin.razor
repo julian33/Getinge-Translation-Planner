@@ -1,4 +1,5 @@
-@page "/test"
+@page "/Admin"
+@layout MainLayout
 @rendermode InteractiveServer
 @using Getinge_Translation_Planner.Services
 @using Getinge_Translation_Planner.Model
@@ -48,7 +49,7 @@
     {
         User? user = CurrentUserService.CurrentUser;
 
-        if(!await RoleService.CanAsync(user, Permission.ManageUsers) || user == null) //Can user access page? 
+        if(user == null || !await RoleService.CanAsync(user, Permission.ManageUsers)) //Can user access page? 
         {
             Nav.NavigateTo("/", forceLoad: false);
             return; 
