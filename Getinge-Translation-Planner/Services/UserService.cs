@@ -54,6 +54,13 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
         return await db.Roles.ToListAsync();
     }
 
+    public async Task<List<Role>> GetRolesForUserAsync(int userId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        return await db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.Role).ToListAsync();
+    }
+
 
     public async Task<bool> DeleteUserAsync(int userId)
     {

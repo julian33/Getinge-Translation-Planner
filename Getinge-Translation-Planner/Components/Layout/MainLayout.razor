@@ -1,16 +1,49 @@
 ﻿@inherits LayoutComponentBase
+@rendermode InteractiveServer
 @using Getinge_Translation_Planner.Services
 @inject CurrentUserService Session
-@inject NavigationManager Nav
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-@Body
+<div class="top-bar">
+    <button style="top-margin: 20 px; left-margin: 20px;" @onclick="GoBack">Back</button>
+    <button style="top-margin: 20 px; left-margin: 20px;" @onclick="LogOut">Log Out</button>
+
+</div>
+
+<div>
+    @Body
+</div>
+
+
+
+
 
 @code {
-    protected override void OnInitialized()
+
+    private async Task GoBack()
     {
-        if (!Session.IsLoggedIn())
+        var currentPage = Navigation.ToBaseRelativePath(Navigation.Uri);
+
+        switch (currentPage)
         {
-            Nav.NavigateTo("/");
+            case "UploadDocument":
+                Navigation.NavigateTo("/Home");
+                break;
+
+            case "CatalogueTranslation":
+                Navigation.NavigateTo("/Home");
+                break;
+
+            default:
+                break;
+
         }
+    }
+
+    private void LogOut()
+    {
+        Session.Logout();
+        Navigation.NavigateTo("/");
     }
 }
