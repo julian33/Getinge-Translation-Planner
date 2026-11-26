@@ -8,74 +8,23 @@
 
 <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
     <h1>Sign in</h1>
-    <input style="margin-bottom: 5px;" type="text" id="username" placeholder="Enter Username" @bind="Username"/>
-    <button @onclick="SignInAsync">Sign in</button>
+    <form method="post" action="/account/login">
+        <AntiforgeryToken />
+        <input name="username" placeholder="Enter Username" />
+        <button type="submit">Sign in</button>
+    </form>
     <p>@ErrorMessage</p>
 </div>
 
 
 @code {
-    private String Username = "";
-    private String ErrorMessage = "";
-    private async Task SignInAsync()
+    [SupplyParameterFromQuery] public string? Error { get; set; }
+
+    private string ErrorMessage => Error switch
     {
-        ErrorMessage = "";
-
-        if (string.IsNullOrWhiteSpace(Username))
-        {
-            ErrorMessage = "Please enter Username";
-            return; 
-        }
-
-        var loggedIn = await Session.TryLoginAsync(Username.Trim());
-
-        if (!loggedIn)
-        {
-            ErrorMessage = "Invalid Username";
-            return;
-        }
-
-        var user = Session.CurrentUser!;
-
-        var roles = await UserService.GetRolesForUserAsync(user.UserId);
-
-        if (roles.Count == 0)
-        {
-            Session.Logout();
-            ErrorMessage = "User does not have any roles";
-            return;
-        }
-
-        // Admin cant be in the switch statement as it would be denied because of rolecount check
-        if (roles.Any(r => r.RoleName == RoleNames.Admin))
-            {
-                Navigation.NavigateTo("/SelectRole");
-                return;
-            }
-
-        if (roles.Count > 1)
-        {
-            Navigation.NavigateTo("/SelectRole");
-            return;
-        }
-
-        var role = roles[0].RoleName;
-
-        switch (role)
-        {
-            case RoleNames.Requester:
-                Navigation.NavigateTo("/Home");
-                break;
-
-            case RoleNames.Coordinator:
-                Navigation.NavigateTo("/Coordinator");
-                break;
-
-            default:
-                Session.Logout();
-                ErrorMessage = "Unkown role";
-                break;
-        }
-
-    }
+        "invalid" => "Invalid Username",
+        "noroles" => "User does not have any roles",
+        "unknownrole" => "Unknown role",
+        _ => ""
+    };
 }

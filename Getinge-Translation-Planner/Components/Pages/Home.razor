@@ -58,7 +58,7 @@
     protected override async Task OnInitializedAsync()
         {
 
-            var user = currentUserService.CurrentUser;
+            var user = await currentUserService.GetCurrentUserAsync();
             if (user == null) return;
 
             MyTranslationTasks = await itemService.GetAllTranslationTasksByUserId(

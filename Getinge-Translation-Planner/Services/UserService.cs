@@ -85,6 +85,17 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
     }
 
     /// <summary>
+    /// Retrieves a user by their ID from the database. Returns null if no user with the specified ID exists.
+    /// </summary>
+    /// <param name="userId"></param>
+    /// <returns></returns>
+    public async Task<User?> GetUserByIdAsync(int userId)
+{
+    await using var db = await factory.CreateDbContextAsync();
+    return await db.Users.FirstOrDefaultAsync(u => u.UserId == userId);
+}
+
+    /// <summary>
     /// Assigns a role to a user by creating an entry in the UserRoles table.
     /// </summary>
     /// <param name="userId"></param>

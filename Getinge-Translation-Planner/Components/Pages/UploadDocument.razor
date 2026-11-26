@@ -15,7 +15,7 @@
 
     <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
     <label for="documentUpload" class="upload-button"">Upload Document:</label>
-    <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display: none;"/>
+    <InputFile id=" documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display: none;" />
     @if (UploadedFile != null)
     {
         <p>Selected File: @UploadedFile.Name</p>
@@ -48,7 +48,7 @@
     }
 
     <label>Choose Submition Date:</label>
-    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate"/>
+    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate" />
 
     <button @onclick="SendAsync" disabled="@(!CanSend)">
         @(sending ? "Uploading..." : "Upload Document For Translation")
@@ -61,7 +61,7 @@
 
 </div>
 
-@code{
+@code {
     private IBrowserFile? UploadedFile;
     private String ErrorMessage = "";
     private String SelectedLanguage = "";
@@ -166,12 +166,13 @@
             .Select(f => (f.Id.Value, PathOf(f)))
             .OrderBy(x => x.Item2, StringComparer.OrdinalIgnoreCase)
             .ToList();
-    } 
+    }
     private async Task SendAsync()
     {
         if (!CanSend) return;
 
-        if (CurrentUser.CurrentUser == null)
+        var user = await CurrentUser.GetCurrentUserAsync();
+        if (user is null)
         {
             ErrorMessage = "You must be logged in to upload a document";
             return;
@@ -205,7 +206,7 @@
  
             // creates local translation item as it cant work without it, dont refer to translationitem unless neccessary
             var item = await ItemService.CreateItemAsync(
-                CurrentUser.CurrentUser.UserId,
+                user.UserId,
                 uploadedFileName!,
                 SelectedLanguage,
                 "default",
@@ -215,7 +216,7 @@
             // makes a translationTask, yippie!
             var task = await ItemService.ConnectItemToTaskAsync(
                 item.ItemId,
-                CurrentUser.CurrentUser.UserId,
+                user.UserId,
                 SelectedDate.Value,
                 fileId);
 

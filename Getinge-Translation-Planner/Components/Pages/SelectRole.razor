@@ -34,7 +34,10 @@
             <button @onclick="ToAdmin" style="bottom-margin: 20px;">Admin View</button>
         }
 
-        <button @onclick="LogOut" style="bottom-margin: 20px;">Log Out</button>        
+        <form method="post" action="/account/logout">
+            <AntiforgeryToken />
+            <button type="submit" style="margin-bottom: 20px;">Log Out</button>
+        </form>
     }
 </div>
 
@@ -47,7 +50,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var user = Session.CurrentUser;
+        var user = await Session.GetCurrentUserAsync();
 
         if (user == null)
         {
@@ -85,11 +88,5 @@
     private void ToAdmin()
     {
         Navigation.NavigateTo("/Admin");
-    }
-
-    private void LogOut()
-    {
-        Session.Logout();
-        Navigation.NavigateTo("/");
     }
 }
