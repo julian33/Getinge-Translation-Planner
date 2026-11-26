@@ -1,0 +1,194 @@
+@page "/CatalogueTranslation"
+@layout MainLayout
+@rendermode InteractiveServer
+
+@inject ItemService ItemService
+@inject CurrentUserService CurrentUser
+@inject ITranslationSystem TranslationSystem
+
+@using Getinge_Translation_Planner.Model
+@using Getinge_Translation_Planner.Services
+
+<div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+
+    <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
+
+    @if (loading)
+    {
+        <p>Loading Crowdin Data</p>
+    }
+    else
+    {
+        <h2>Select Document</h2>
+
+        <input type="search"
+        placeholder="Search Catalogue..."
+        @bind="SearchTerm"
+        @bind:event="oninput"
+        style="margin-bottom: 15px;" />
+
+        @if (!FilteredFiles.Any())
+        {
+            <p>No matching documents found in the catalogue</p>
+        }
+        else
+        {
+            <select @bind="SelectedCatalogue" style="margin-bottom: 30px;">
+                <option value="0">Select a Document</option>
+                @foreach (var file in FilteredFiles)
+                {
+                    <option value="@file.Id">
+                        @(file.Title ?? file.Name)
+                    </option>
+                }
+            </select>
+
+            <h1 style="margin-bottom: 20px;">Select Target Language</h1>
+        <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
+            <option value="">Select An Option</option>
+            @foreach (var language in AvailableLanguages)
+            {
+                <option value="@language">@language</option>
+            }
+        </select>
+        }
+    }
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <p style="color: red;">@ErrorMessage</p>
+    }
+
+    <label>Choose Submission Date:</label>
+    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate"/>
+
+    <button @onclick="SendAsync" disabled="@(!CanSend)">
+        @(sending ? "Creating Task..." : "Request Translation")
+    </button>
+    @if (!string.IsNullOrEmpty(success))
+    {
+        <p style="color: green;">@success</p>
+    }
+
+
+</div>
+
+@code{
+    // note i made upload document first so a lot of code will be the same
+    private String ErrorMessage = "";
+    private String SelectedLanguage = "";
+    private DateTime? SelectedDate;
+    private long SelectedCatalogue;
+    private IReadOnlyList<String> AvailableLanguages = [];
+    private bool loading = true;
+    private bool sending;
+    private string? success;
+    private IReadOnlyList<TranslationFile> CatalogueFiles = [];
+    private IEnumerable<TranslationFile> FilteredFiles => CatalogueFiles.Where(file =>
+        (file.Title ?? file.Name).Contains(
+            SearchTerm,
+            StringComparison.OrdinalIgnoreCase));
+    private string SearchTerm = "";
+
+    private bool CanSend =>
+        !sending && !loading && SelectedCatalogue != 0 && !string.IsNullOrEmpty(SelectedLanguage) && SelectedDate.HasValue && SelectedDate.Value.Date > DateTime.Today;
+
+
+    // Load after the first render, so the page shows "Loading..." instead of hanging.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            var filesTask = TranslationSystem.GetAllFilesAsync();
+            var languageTask = TranslationSystem.GetTargetLanguagesAsync();
+
+            await Task.WhenAll(filesTask, languageTask);
+
+            CatalogueFiles = filesTask.Result;
+            AvailableLanguages = languageTask.Result;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not load data from Crowdin: {ex.Message}";
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task<int> GetWordCountAsync(long fileId)
+    {
+        var status = await TranslationSystem.GetStatusAsync(fileId);
+
+        return status.FirstOrDefault(s => s.WordsTotal > 0)?.WordsTotal ?? 0;
+    }
+
+    private async Task SendAsync()
+    {
+        if (!CanSend) return;
+
+        var user = CurrentUser.CurrentUser;
+
+        if (user == null)
+        {
+            ErrorMessage = "You must be logged in.";
+            return;
+        }
+
+        if (SelectedDate == null || SelectedDate.Value.Date <= DateTime.Today)
+        {
+            ErrorMessage = "Please select a deadline in the future.";
+            return;
+        }
+
+        sending = true;
+        ErrorMessage = "";
+        success = null;
+
+        try
+        {
+            var selectedFile = CatalogueFiles.FirstOrDefault(file => file.Id == SelectedCatalogue);
+
+            if (selectedFile == null)
+            {
+                throw new InvalidOperationException("The selected document could not be found");
+            }
+            int wordCount = await GetWordCountAsync(SelectedCatalogue);
+
+            if (wordCount <= 0)
+            {
+                throw new InvalidOperationException("Could not retrieve a valid word count for this document.");
+            }
+
+            // Creating translationItem
+            var item = await ItemService.CreateItemAsync(
+                user.UserId,
+                selectedFile.Title ?? selectedFile.Name,
+                SelectedLanguage,
+                "default",
+                wordCount,
+                "1");
+
+            // creating task
+            await ItemService.ConnectItemToTaskAsync(
+                item.ItemId,
+                user.UserId,
+                SelectedDate.Value,
+                SelectedCatalogue);
+
+            success = $"Translation request created successfully for {selectedFile.Name}!";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not create translation request: {ex.Message}";
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+}

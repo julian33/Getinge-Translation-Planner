@@ -1,30 +1,81 @@
-@page "/login"
-@inject CurrentUserService CurrentUser
-@inject NavigationManager Nav
+@page "/"
+@layout LoginLayout
+@inject NavigationManager Navigation
+@inject CurrentUserService Session
+@inject UserService UserService
 
-@using Getinge_Translation_Planner.Services
+<PageTitle>Login</PageTitle>
 
-<h1>Login</h1>
-<EditForm Model="this" OnSubmit="LoginAsync" FormName="login">
-    <InputText @bind-Value="username" />
-    <button type="submit">Log in</button>
-</EditForm>
-<p>@message</p>
+<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
+    <h1>Sign in</h1>
+    <input style="margin-bottom: 5px;" type="text" id="username" placeholder="Enter Username" @bind="Username"/>
+    <button @onclick="SignInAsync">Sign in</button>
+    <p>@ErrorMessage</p>
+</div>
+
 
 @code {
-    private string username = "";
-    private string? message;
-
-    private async Task LoginAsync()
+    private String Username = "";
+    private String ErrorMessage = "";
+    private async Task SignInAsync()
     {
-        try
+        ErrorMessage = "";
+
+        if (string.IsNullOrWhiteSpace(Username))
         {
-            await CurrentUser.LoginAsync(username);
-            Nav.NavigateTo("/");
+            ErrorMessage = "Please enter Username";
+            return; 
         }
-        catch (KeyNotFoundException ex)
+
+        var loggedIn = await Session.TryLoginAsync(Username.Trim());
+
+        if (!loggedIn)
         {
-            message = ex.Message;
+            ErrorMessage = "Invalid Username";
+            return;
         }
+
+        var user = Session.CurrentUser!;
+
+        var roles = await UserService.GetRolesForUserAsync(user.UserId);
+
+        if (roles.Count == 0)
+        {
+            Session.Logout();
+            ErrorMessage = "User does not have any roles";
+            return;
+        }
+
+        // Admin cant be in the switch statement as it would be denied because of rolecount check
+        if (roles.Any(r => r.RoleName == RoleNames.Admin))
+            {
+                Navigation.NavigateTo("/SelectRole");
+                return;
+            }
+
+        if (roles.Count > 1)
+        {
+            Navigation.NavigateTo("/SelectRole");
+            return;
+        }
+
+        var role = roles[0].RoleName;
+
+        switch (role)
+        {
+            case RoleNames.Requester:
+                Navigation.NavigateTo("/Home");
+                break;
+
+            case RoleNames.Coordinator:
+                Navigation.NavigateTo("/Coordinator");
+                break;
+
+            default:
+                Session.Logout();
+                ErrorMessage = "Unkown role";
+                break;
+        }
+
     }
 }

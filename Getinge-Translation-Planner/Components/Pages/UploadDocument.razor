@@ -1,0 +1,237 @@
+@page "/UploadDocument"
+@layout MainLayout
+@rendermode InteractiveServer
+
+@inject ItemService ItemService
+@inject CurrentUserService CurrentUser
+@inject ITranslationSystem TranslationSystem
+@inject TranslationOrderService TranslationOrderService
+
+@using Getinge_Translation_Planner.Model
+@using Getinge_Translation_Planner.Services
+@using Microsoft.AspNetCore.Components.Forms
+
+<div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+
+    <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
+    <label for="documentUpload" class="upload-button"">Upload Document:</label>
+    <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display: none;"/>
+    @if (UploadedFile != null)
+    {
+        <p>Selected File: @UploadedFile.Name</p>
+    }
+    <p style="color: red;">@ErrorMessage</p>
+
+    @if (loading)
+    {
+        <p>Loading Crowdin data...</p>
+    }
+    else
+    {
+        <label>Select Crowdin Folder:</label>
+        <select @bind="selectedFolderId">
+            <option value="">Root Folder</option>
+            @foreach (var folder in folderOptions)
+            {
+                <option value="@folder.Id">@folder.Path</option>
+            }
+        </select>
+
+        <h1 style="margin-bottom: 20px;">Select Target Language</h1>
+        <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
+            <option value="">Select An Option</option>
+            @foreach (var language in AvailableLanguages)
+            {
+                <option value="@language">@language</option>
+            }
+        </select>
+    }
+
+    <label>Choose Submition Date:</label>
+    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate"/>
+
+    <button @onclick="SendAsync" disabled="@(!CanSend)">
+        @(sending ? "Uploading..." : "Upload Document For Translation")
+    </button>
+    @if (!string.IsNullOrEmpty(success))
+    {
+        <p style="color: green;">@success</p>
+    }
+
+
+</div>
+
+@code{
+    private IBrowserFile? UploadedFile;
+    private String ErrorMessage = "";
+    private String SelectedLanguage = "";
+    private DateTime? SelectedDate;
+    private String SourceLanguage = "";
+    private int WordCount;
+    private IReadOnlyList<String> AvailableLanguages = [];
+    private const long MaxFileSize = 50 * 1024 * 1024; // 50 MB
+    private bool loading = true;
+    private bool sending;
+    private string? success;
+    // Folders, flattened to (id, full path) for the dropdown
+    private List<(string Id, string Path)> folderOptions = [];
+    private string selectedFolderId = "";
+    // File chosen from the user's computer. Kept in memory until it is sent.
+    private string? uploadedFileName;
+    private byte[]? uploadedContent;
+
+    private bool CanSend =>
+        !sending && !loading && uploadedContent != null && !string.IsNullOrEmpty(SelectedLanguage);
+    private async Task HandleFileUpload(InputFileChangeEventArgs e)
+    {
+        ErrorMessage = "";
+        success = null;
+        UploadedFile = e.File;
+
+        if (!UploadedFile.Name.EndsWith(".docx", StringComparison.OrdinalIgnoreCase))
+        {
+            ErrorMessage = "Only .docx Documents Supported";
+            UploadedFile = null;
+            uploadedFileName = null;
+            uploadedContent = null;
+            return;
+        }
+
+        try
+        {
+            using var stream = e.File.OpenReadStream(MaxFileSize);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+
+            UploadedFile = e.File;
+            uploadedFileName = e.File.Name;
+            uploadedContent = ms.ToArray();
+
+        }
+        catch (IOException)
+        {
+            ErrorMessage = "File is too large (Maximum size: 50 MB)";
+            UploadedFile = null;
+            uploadedFileName = null;
+            uploadedContent = null;
+        }
+    }
+
+    // Load after the first render, so the page shows "Loading..." instead of hanging.
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        try
+        {
+            var foldersTask = TranslationSystem.GetFoldersAsync();
+            var languagesTask = TranslationSystem.GetTargetLanguagesAsync();
+
+            await Task.WhenAll(foldersTask, languagesTask);
+
+            folderOptions = BuildFolderPaths(foldersTask.Result);
+            AvailableLanguages = languagesTask.Result;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Could not load data from Crowdin: {ex.Message}";
+        }
+        finally
+        {
+            loading = false;
+            StateHasChanged();
+        }
+    }
+
+    // Turns (Id, Name, ParentId) into full paths like "/Manuals/Product A", sorted.
+    private static List<(string Id, string Path)> BuildFolderPaths(IReadOnlyList<TranslationFolder> folders)
+    {
+        var byId = folders.ToDictionary(f => f.Id.Value);
+
+        string PathOf(TranslationFolder f)
+        {
+            var parts = new List<string> { f.Name };
+            var seen = new HashSet<string> { f.Id.Value }; // guards against loops in bad data
+            while (f.ParentId is { } parentId
+                   && byId.TryGetValue(parentId.Value, out var parent)
+                   && seen.Add(parent.Id.Value))
+            {
+                parts.Insert(0, parent.Name);
+                f = parent;
+            }
+            return "/" + string.Join("/", parts);
+        }
+
+        return folders
+            .Select(f => (f.Id.Value, PathOf(f)))
+            .OrderBy(x => x.Item2, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    } 
+    private async Task SendAsync()
+    {
+        if (!CanSend) return;
+
+        if (CurrentUser.CurrentUser == null)
+        {
+            ErrorMessage = "You must be logged in to upload a document";
+            return;
+        }
+
+        if (SelectedDate == null || SelectedDate.Value.Date <= DateTime.Today)
+        {
+            ErrorMessage = "Please select a Deadline past today";
+            return;
+        }
+
+        sending = true;
+        ErrorMessage = "";
+        success = null;
+
+        try
+        {
+            var folder = string.IsNullOrEmpty(selectedFolderId) ? null : new FolderId(selectedFolderId);
+            using var content = new MemoryStream(uploadedContent!);
+ 
+
+            // sends to crowdin, retrives ID and wordcount for use in local translationitem
+            var result = await TranslationOrderService.UploadAndCountAsync(
+                content,
+                uploadedFileName!,
+                SelectedLanguage,
+                folder);
+
+            long fileId = result.fileId;
+            int wordCount = result.WordCount;
+ 
+            // creates local translation item as it cant work without it, dont refer to translationitem unless neccessary
+            var item = await ItemService.CreateItemAsync(
+                CurrentUser.CurrentUser.UserId,
+                uploadedFileName!,
+                SelectedLanguage,
+                "default",
+                wordCount,
+                "1");
+
+            // makes a translationTask, yippie!
+            var task = await ItemService.ConnectItemToTaskAsync(
+                item.ItemId,
+                CurrentUser.CurrentUser.UserId,
+                SelectedDate.Value,
+                fileId);
+
+            success = $"Translation request created successfully! Crowdin file ID: {fileId}";
+ 
+            UploadedFile = null;
+            uploadedFileName = null;
+            uploadedContent = null;
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Upload failed: {ex.Message}";
+        }
+        finally
+        {
+            sending = false;
+        }
+    }
+}

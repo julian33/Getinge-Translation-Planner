@@ -1,0 +1,9 @@
+
+
+.upload-button {
+    display: inline-block;
+    padding: 10px 20px;
+    background-color: lightgrey;
+    cursor: pointer;
+    border-radius: 5px;
+}

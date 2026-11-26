@@ -1,11 +1,20 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Globalization;
+using Getinge_Translation_Planner.DataModels;
 
 namespace Getinge_Translation_Planner.Services;
 
-public class ItemService(IDbContextFactory<AppDbContext> factory)
+public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService emailService)
 {
+
+    // <summary>
+    // Function that creates a new translation item and saves it to the database.
+    // </summary>
     public async Task<TranslationItem> CreateItemAsync(
         int userId, string itemDescription, string language, string sourceLanguage, int wordCount, string version)
     {
@@ -14,7 +23,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         }
         if (string.IsNullOrWhiteSpace(language)) {
             throw new ArgumentException("a target language must be given", nameof(language));
-        }
+        }   
         if (string.IsNullOrWhiteSpace(sourceLanguage)) {
             throw new ArgumentException("a source language must be given", nameof(sourceLanguage));
         }
@@ -44,7 +53,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         return item;
     }
 
-
+///<summary>
+/// Function that deletes a translation item from the database. Returns true if the item was deleted, false if no item with the given itemId existed. 
+///</summary>
     public async Task<bool> DeleteItemAsync(int itemId)
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
@@ -53,8 +64,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         return deleted > 0; // false if no item with the itemId existed
     }
 
-
-    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline)
+    
+    public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline, long externalFileId)
     {
         if (deadline <= DateTime.UtcNow) {
             throw new ArgumentException("deadline must be in the future", nameof(deadline));
@@ -78,12 +89,123 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
             ItemId = itemId,
             UserId = userId,
             PostTime = DateTime.UtcNow,
-            Deadline = deadline.ToUniversalTime() // store deadline in UTC to avoid timezone issues
-};
+            Deadline = deadline.ToUniversalTime(), // store deadline in UTC to avoid timezone issues
+            Status = TranslationStatus.Created,
+            ExternalFileId = externalFileId
+            };
+
         db.Set<TranslationTask>().Add(task);
 
         await db.SaveChangesAsync();
 
         return task;
     }
+    /// <summary>
+    /// Function that takes a date and a quota and checks whether the quota for the week is already filled. 
+    /// </summary>
+    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, TranslationItem item)
+    {
+
+        //Guard to check if operation is larger than
+        if (item.WordCount > Quota){throw new InvalidOperationException("Item is larger than the weekly quota.");}
+
+        await using var db = await factory.CreateDbContextAsync(); // new db context
+        var listOfTasks = new List<TranslationTask>();
+        var dbListOfTasks = await db.TranslationTask.Include(t => t.TranslationItem).ToListAsync();
+
+        CultureInfo myCI = new CultureInfo("en-US"); //Establish calendar for getting week number
+        Calendar myCal = myCI.Calendar;
+
+        //calendar rules (Danish)
+        var myCWR = CalendarWeekRule.FirstFourDayWeek;
+        var myFirstDOW = DayOfWeek.Monday;
+
+        dbListOfTasks.ForEach(task =>
+        {
+            if ( task.Deadline.Year == CurrdateTime.Year &&
+            myCal.GetWeekOfYear(task.Deadline, myCWR, myFirstDOW) == 
+            myCal.GetWeekOfYear(CurrdateTime, myCWR, myFirstDOW)&&
+            task.ItemId != item.ItemId)
+            {
+            listOfTasks.Add(task);
+            }
+        });
+
+        int countOfWords = 0;
+
+        listOfTasks.ForEach(task => 
+        {
+            countOfWords += task.TranslationItem.WordCount;
+        });
+
+        return countOfWords + item.WordCount > Quota;
+    }
+
+    /// <summary>
+    /// Function that suggests the next available date for a translation task based on the weekly quota.
+    /// </summary>
+    public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item)
+    {
+        if (!await IsQuotaMetAsync(dateTime, quota, item))
+        {
+            return dateTime;
+        }
+
+        // days until next Monday (0 if already Monday)
+        int daysToMonday = ((int)DayOfWeek.Monday - (int)dateTime.DayOfWeek + 7) % 7;
+        dateTime = dateTime.AddDays(daysToMonday);
+
+        while (await IsQuotaMetAsync(dateTime, quota, item))
+        {
+            dateTime = dateTime.AddDays(7);
+        }
+        return dateTime;
+    }
+
+    /// <summary>
+    /// Function that queues a translation task for processing if the weekly quota is not met. 
+    /// Returns true if the task was queued, false if the weekly quota is already met. 
+    /// </summary>
+    public async Task<bool> QueueTranslation(TranslationTask task, int quota)
+    {   
+        await using var db = await factory.CreateDbContextAsync(); // new db context
+        if (await IsQuotaMetAsync(task.Deadline, quota, task.TranslationItem))
+        {
+            return false;
+        }
+
+        task.Status = TranslationStatus.Pending;
+        db.TranslationTask.Update(task);
+        await db.SaveChangesAsync();
+
+        var data = new TranslationEmailData
+        {
+            Username = task.User.Name,
+            ReceiverEmail = task.User.Email,
+            DocumentName = task.TranslationItem.ItemDescription,
+            TranslationDate = task.Deadline.ToString(),
+            CrowdinDocumentLink = ""
+        };
+
+        await emailService.NotifyTranslationScheduled(data);
+
+        return true;
+    }
+
+    public async Task<List<TranslationItem>> GetAllTranslationItemsAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.TranslationItem.AsNoTracking().ToListAsync();
+    }
+
+    public async Task<List<TranslationTask>> GetUserSpecificTranslationTasksAsync(int userId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        var tasks = await db.TranslationTask.Where(t => t.UserId == userId)
+        .Include(t => t.TranslationItem).AsNoTracking().ToListAsync();
+
+        return tasks;
+    }
+
 }

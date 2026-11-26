@@ -21,7 +21,10 @@ public static class RoleNames
 }
 
 public class UserService(IDbContextFactory<AppDbContext> factory)
-{
+{   
+    /// <summary>
+    /// Creates a new user with the specified name and email, and saves it to the database.
+    /// </summary>
     public async Task<User> CreateUserAsync(string name, string email)
     {
         if (string.IsNullOrWhiteSpace(name)) {
@@ -49,9 +52,19 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
         return user;
     }
 
+    /// <summary>
+    /// Retrieves a list of all roles from the database.
+    /// </summary>
     public async Task<List<Role>> GetRolesAsync() {
         await using var db = await factory.CreateDbContextAsync(); // new db context
         return await db.Roles.ToListAsync();
+    }
+
+    public async Task<List<Role>> GetRolesForUserAsync(int userId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        return await db.UserRoles.Where(ur => ur.UserId == userId).Select(ur => ur.Role).ToListAsync();
     }
 
 
@@ -64,14 +77,21 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
         return deleted > 0; // false if no user with the userId existed
     }
 
-    public async Task<User?> GetUserByNameAsync(string name) //<xxx?> tells at runtime that it may return null. pretty cool . 
+    public async Task<User?> GetUserByNameAsync(string name) //<xxx?> tells at runtime that it may return null. 
     {
         await using var db = await factory.CreateDbContextAsync(); //new db context
         var user = await db.Users.FirstOrDefaultAsync(u => u.Name == name);
         return user;
     }
 
-
+    /// <summary>
+    /// Assigns a role to a user by creating an entry in the UserRoles table.
+    /// </summary>
+    /// <param name="userId"></param>
+    /// <param name="roleId"></param>
+    /// <returns></returns>
+    /// <exception cref="ArgumentException"></exception>
+    /// <exception cref="KeyNotFoundException"></exception>
     public async Task AssignRoleAsync(int userId, int roleId)
     {
         if (!RoleNames.AllId.Contains(roleId)) {
