@@ -22,17 +22,17 @@ public class RoleService
         [3] = new() { Permission.EditProject }                                                       // Requester
     };
 
-    // <summary>
-    // Function that checks if a user has a specific permission.
-    // </summary>
+    /// <summary>
+    /// Function that checks if a user has a specific permission.
+    ///</summary>
     public async  Task<bool> CanAsync(User user, Permission p)
     {
         List<Role> roles = await GetUserRolesAsync(user.UserId);
         return roles.Any(r => _permissions.TryGetValue(r.RoleId, out var set) && set.Contains(p)); //boolean expression that checks if the user has the permission.
     }
-    // <summary>
-    // Function that gets a list of the user's roles.
-    // </summary>
+    /// <summary>
+    /// Function that gets a list of the user's roles.
+    /// </summary>
     public async Task<List<Role>> GetUserRolesAsync(int userId) //gets a list of the users roles. 
     {
         await using var db = await factory.CreateDbContextAsync();

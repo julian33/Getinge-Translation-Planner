@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Model;
+using Getinge_Translation_Planner.DataModels;
 
 namespace Getinge_Translation_Planner.Services;
 
@@ -12,22 +13,26 @@ public interface ITranslationSyncService
 public class TranslationSyncService : ITranslationSyncService
 {
     private readonly ITranslationSystem _translationSystem;
+
+    private readonly EmailService _emailService; 
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ILogger<TranslationSyncService> _log;
 
-    // <summary>
-    // Constructor for the TranslationSyncService class. Initializes the service with a translation system, database context, and logger.
-    // </summary>
-    public TranslationSyncService (ITranslationSystem translationSystem, IDbContextFactory<AppDbContext> factory, ILogger<TranslationSyncService> log)
+    /// <summary>
+    /// Constructor for the TranslationSyncService class. Initializes the service with a translation system, database context, and logger.
+    /// </summary>
+    public TranslationSyncService (ITranslationSystem translationSystem, IDbContextFactory<AppDbContext> factory, ILogger<TranslationSyncService> log, EmailService emailService)
     {
         _translationSystem = translationSystem;
         _factory = factory;
         _log = log;
+        _emailService = emailService;
     }
 
-    // <summary>
-    // Synchronizes the status of pending translation tasks with Crowdin.
-    // </summary>
+    /// <summary>
+    /// Synchronizes the status of pending translation tasks with Crowdin.
+    /// Also starts the auto translation of a given project. 
+    /// </summary>
     public async Task SyncPendingAsync(CancellationToken ct)
     {
         //Create a new database context for the operation. This ensures that the context is fresh and not affected by any previous operations.
@@ -49,6 +54,16 @@ public class TranslationSyncService : ITranslationSyncService
 
                 foreach (var task in group)
                 {
+                    //Create translationEmailData
+                    var translationEmailData = new TranslationEmailData
+                    {
+                        Username = task.User.Name,
+                        ReceiverEmail = task.User.Email, 
+                        DocumentName = task.TranslationItem.ItemDescription,
+                        CrowdinDocumentLink = "",
+                        TranslationDate = task.Deadline.ToString()
+                    };
+
                     var status = statuses.FirstOrDefault(s =>
                         s.LanguageId.Equals(task.TranslationItem.Language, StringComparison.OrdinalIgnoreCase)); // Find the status for the specific language of the translation task.
 
@@ -58,9 +73,16 @@ public class TranslationSyncService : ITranslationSyncService
                             task.TranslationItem.Language, group.Key.FileId);
                         continue;
                     }
+                    
+                    if (task.Deadline <= DateTime.Now && task.Status == TranslationStatus.Pending)
+                    {
+                        await _translationSystem.StartAutoTranslationAsync(group.Key.FileId, task.TranslationItem.Language);
+                        task.Status = TranslationStatus.TranslationStarted;
+                    }
 
                     if (status.IsReady)
                     {
+                        await _emailService.NotifyTranslationFinished(translationEmailData);
                         task.Status = TranslationStatus.Finished;
                     }
 
@@ -80,11 +102,11 @@ public class TranslationSyncService : ITranslationSyncService
     }
 }
 
-    // <summary>
-    // Background worker that periodically calls SyncPendingAsync to synchronize translation tasks with Crowdin.
-    // The worker runs every 5 minutes and logs any errors that occur during synchronization.
-    // documentation: https://learn.microsoft.com/da-dk/dotnet/api/system.threading.periodictimer?view=net-11.0
-    // </summary>
+    /// <summary>
+    /// Background worker that periodically calls SyncPendingAsync to synchronize translation tasks with Crowdin.
+    /// The worker runs every 5 minutes and logs any errors that occur during synchronization.
+    /// documentation: https://learn.microsoft.com/da-dk/dotnet/api/system.threading.periodictimer?view=net-11.0
+    /// </summary>
     public class TranslationSyncWorker : BackgroundService
     {
         private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
@@ -106,7 +128,7 @@ public class TranslationSyncService : ITranslationSyncService
                 {
                     using var scope = _scopeFactory.CreateScope();
                     var sync = scope.ServiceProvider.GetRequiredService<ITranslationSyncService>();
-                    await sync.SyncPendingAsync(ct);
+                    await sync.SyncPendingAsync(ct); //Make back end reflect crowdin.
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
