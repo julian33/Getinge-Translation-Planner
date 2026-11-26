@@ -82,8 +82,18 @@ public class EmailService(IConfiguration config)
     /// <param name="emailBody">The main Body text of the Email</param>
     public async Task<bool> SendEmailAsync(string recipientEmail, string emailTitle, string emailBody)
     {
-        bool result = await SendEmailAsyncInternal(recipientEmail, emailTitle, emailBody);
-        return result;
+        bool result = false;
+        // for safety ensure any uncaught exception is caught here.
+        try
+        {
+            result = await SendEmailAsyncInternal(recipientEmail, emailTitle, emailBody);
+        } 
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.GetType().Name);
+            Console.WriteLine(ex.Message);
+        }
+       return result;
     }
 
     /// <summary>
@@ -143,6 +153,14 @@ public class EmailService(IConfiguration config)
         bool result = await SendEmailAsyncInternal(_recipient_email, title, body);
         return result;
     }
+
+    public Task<bool> NotifyTaskUpdated(string username, string recipientEmail, string documentName, string change) =>
+        SendEmailAsync(recipientEmail, "Your translation task has been updated",
+            $"Hi {username}!\nyour translation task for {documentName} has been updated by a coordinator.\n{change}");
+
+    public Task<bool> NotifyTaskDeleted(string username, string recipientEmail, string documentName) =>
+        SendEmailAsync(recipientEmail, "Your translation task has been deleted",
+            $"Hi {username}!\nyour translation task for {documentName} has been deleted by a coordinator.");
 
     /// <summary>
     /// Send a generic error message to the recipient
