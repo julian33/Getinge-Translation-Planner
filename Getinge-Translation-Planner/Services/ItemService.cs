@@ -5,11 +5,7 @@ using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Globalization;
-<<<<<<< HEAD
-using Org.BouncyCastle.Asn1;
-=======
 using Getinge_Translation_Planner.DataModels;
->>>>>>> 9d05b3c5e083def2b6cbd2fe0b8e9f263717041f
 
 namespace Getinge_Translation_Planner.Services;
 
@@ -104,17 +100,10 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
 
         return task;
     }
-<<<<<<< HEAD
-    // <summary>
-    // Function that takes a date and a quota and checks whether the quota for the week is already filled. 
-    // </summary>
-    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, int itemId)
-=======
     /// <summary>
     /// Function that takes a date and a quota and checks whether the quota for the week is already filled. 
     /// </summary>
-    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, TranslationItem item)
->>>>>>> 9d05b3c5e083def2b6cbd2fe0b8e9f263717041f
+    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, int itemId)
     {
         var item = await GetAllTranslationItemsAsync().ContinueWith(t => t.Result.FirstOrDefault(i => i.ItemId == itemId));
         //Guard to check if operation is larger than
@@ -210,7 +199,6 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return await db.TranslationItem.AsNoTracking().ToListAsync();
     }
 
-<<<<<<< HEAD
     public async Task<List<TranslationTask>> GetAllTranslationTasksAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
@@ -221,7 +209,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
     {
         await using var db = await factory.CreateDbContextAsync();
         return await db.TranslationTask.Where(t => t.User.UserId == userId).AsNoTracking().ToListAsync();
-=======
+    }
+
     public async Task<List<TranslationTask>> GetUserSpecificTranslationTasksAsync(int userId)
     {
         await using var db = await factory.CreateDbContextAsync();
@@ -230,7 +219,6 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         .Include(t => t.TranslationItem).AsNoTracking().ToListAsync();
 
         return tasks;
->>>>>>> 9d05b3c5e083def2b6cbd2fe0b8e9f263717041f
     }
 
 }
