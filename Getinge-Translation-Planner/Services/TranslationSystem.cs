@@ -22,18 +22,10 @@ public interface ITranslationSystem
     /// Starts the translation. 
     /// </summary>
     Task StartAutoTranslationAsync(long externalFileId, string languageId);
-  
+
     Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync();
 
     Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync();
-}
-
-    /// <summary>Deletes the document and its translations. Called when the review window expires.</summary>
-    Task DeleteAsync(long externalFileId, long projectId);
-
-
-    /// <summary>Returns a list of all files in the project. Used for the review portal.</summary>
-    Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync(long projectId);
 
     /// <summary>Adds target languages to a document. Called when the user wants to add more target languages to an existing document.</summary>
     Task<IReadOnlyDictionary<string, long>> AddTargetLanguagesAsync(

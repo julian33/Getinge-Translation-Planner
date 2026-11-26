@@ -19,6 +19,16 @@
     }
     else
     {
+        <label>Crowdin Folder:</label>
+        <select @bind="SelectedFolderId" @bind:after="OnFolderChanged" style="margin-bottom: 15px;">
+            <option value="">All Folders</option>
+            <option value="@RootFolder">Root Folder Only</option>
+            @foreach (var folder in FolderOptions)
+            {
+                <option value="@folder.Id">@folder.Path</option>
+            }
+        </select>
+
         <h2>Select Document</h2>
 
         <input type="search" placeholder="Search Catalogue..." @bind="SearchTerm" @bind:event="oninput"
@@ -35,7 +45,7 @@
                 @foreach (var file in FilteredFiles)
                 {
                     <option value="@file.Id">
-                        @(file.Title ?? file.Name)
+                        @(FolderPathOf(file) + "/" + (file.Title ?? file.Name))
                     </option>
                 }
             </select>
@@ -82,10 +92,89 @@
     private string? success;
     private IReadOnlyList<TranslationFile> CatalogueFiles = [];
     private IEnumerable<TranslationFile> FilteredFiles => CatalogueFiles.Where(file =>
+        IsInSelectedFolder(file) &&
         (file.Title ?? file.Name).Contains(
             SearchTerm,
             StringComparison.OrdinalIgnoreCase));
     private string SearchTerm = "";
+
+    // Crowdin folders. "" = all folders, RootFolder = files directly in the project root.
+    private const string RootFolder = "root";
+    private IReadOnlyList<TranslationFolder> Folders = [];
+    private List<(string Id, string Path)> FolderOptions = [];
+    private Dictionary<string, string> FolderPathById = [];
+    private string SelectedFolderId = "";
+    // The selected folder and all its subfolders, so a folder also shows documents in nested folders.
+    private HashSet<string> SelectedFolderIds = [];
+
+    // Crowdin uses no directory (or 0) for files in the project root.
+    private static string? DirectoryKey(TranslationFile file) =>
+        file.DirectoryId is null or 0 ? null : file.DirectoryId.Value.ToString();
+
+    private bool IsInSelectedFolder(TranslationFile file) => SelectedFolderId switch
+    {
+        "" => true,
+        RootFolder => DirectoryKey(file) is null,
+        _ => DirectoryKey(file) is { } dir && SelectedFolderIds.Contains(dir)
+    };
+
+    private string FolderPathOf(TranslationFile file) =>
+        DirectoryKey(file) is { } dir && FolderPathById.TryGetValue(dir, out var path) ? path : "";
+
+    private void OnFolderChanged()
+    {
+        SelectedFolderIds = SelectedFolderId is "" or RootFolder
+            ? []
+            : WithSubfolders(Folders, SelectedFolderId);
+
+        // Clear the chosen document if it is no longer in the list.
+        if (!FilteredFiles.Any(f => f.Id == SelectedCatalogue))
+            SelectedCatalogue = 0;
+    }
+
+    // Turns (Id, Name, ParentId) into full paths like "/Manuals/Product A", sorted.
+    private static List<(string Id, string Path)> BuildFolderPaths(IReadOnlyList<TranslationFolder> folders)
+    {
+        var byId = folders.ToDictionary(f => f.Id.Value);
+
+        string PathOf(TranslationFolder f)
+        {
+            var parts = new List<string> { f.Name };
+            var seen = new HashSet<string> { f.Id.Value }; // guards against loops in bad data
+            while (f.ParentId is { } parentId
+                   && byId.TryGetValue(parentId.Value, out var parent)
+                   && seen.Add(parent.Id.Value))
+            {
+                parts.Insert(0, parent.Name);
+                f = parent;
+            }
+            return "/" + string.Join("/", parts);
+        }
+
+        return folders
+            .Select(f => (f.Id.Value, PathOf(f)))
+            .OrderBy(x => x.Item2, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    // Returns the folder ID and the IDs of all its subfolders, at any depth.
+    private static HashSet<string> WithSubfolders(IReadOnlyList<TranslationFolder> folders, string folderId)
+    {
+        var childrenOf = folders
+            .Where(f => f.ParentId is not null)
+            .ToLookup(f => f.ParentId!.Value, f => f.Id.Value);
+
+        var result = new HashSet<string> { folderId };
+        var pending = new Stack<string>([folderId]);
+        while (pending.TryPop(out var current))
+        {
+            foreach (var child in childrenOf[current])
+            {
+                if (result.Add(child)) pending.Push(child); // Add returns false on loops in bad data
+            }
+        }
+        return result;
+    }
 
     private bool CanSend =>
         !sending && !loading && SelectedCatalogue != 0 && !string.IsNullOrEmpty(SelectedLanguage) && SelectedDate.HasValue &&
@@ -101,11 +190,15 @@ SelectedDate.Value.Date > DateTime.Today;
         {
             var filesTask = TranslationSystem.GetAllFilesAsync();
             var languageTask = TranslationSystem.GetTargetLanguagesAsync();
+            var foldersTask = TranslationSystem.GetFoldersAsync();
 
-            await Task.WhenAll(filesTask, languageTask);
+            await Task.WhenAll(filesTask, languageTask, foldersTask);
 
             CatalogueFiles = filesTask.Result;
             AvailableLanguages = languageTask.Result;
+            Folders = foldersTask.Result;
+            FolderOptions = BuildFolderPaths(Folders);
+            FolderPathById = FolderOptions.ToDictionary(f => f.Id, f => f.Path);
         }
         catch (Exception ex)
         {
@@ -162,8 +255,12 @@ SelectedDate.Value.Date > DateTime.Today;
                 throw new InvalidOperationException("Could not retrieve a valid word count for this document.");
             }
 
-            // TODO Insert CROWDIN implementation here
-            
+            // Open the existing Crowdin file for the selected language and create a Crowdin task for it.
+            // Returns empty if the file already has this language, in which case nothing changes in Crowdin.
+            await TranslationSystem.AddTargetLanguagesAsync(
+                SelectedCatalogue,
+                [SelectedLanguage],
+                new DateTimeOffset(SelectedDate.Value.Date));
 
             // Creating translationItem
             var item = await ItemService.CreateItemAsync(
