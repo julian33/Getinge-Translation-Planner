@@ -1,6 +1,7 @@
 using System.Globalization;
 using Getinge_Translation_Planner.Data;
 using Microsoft.EntityFrameworkCore;
+using Getinge_Translation_Planner.Model;
 
 namespace Getinge_Translation_Planner.Services;
 

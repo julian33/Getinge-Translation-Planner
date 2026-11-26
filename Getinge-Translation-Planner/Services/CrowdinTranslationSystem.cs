@@ -162,7 +162,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// https://support.crowdin.com/developer/api/v2/#tag/Translations/operation/api.projects.pre-translations.getMany
     public async Task StartAutoTranslationAsync(long externalFileId, string languageId)
 {
-    await _client.Translations.ApplyPreTranslation(_projectId, new ApplyPreTranslationRequest
+    await _client.Translations.ApplyPreTranslation(ProjectId, new ApplyPreTranslationRequest
     {
         LanguageIds = new List<string> { languageId }, //Lists since the API Can do multiple requests. 
         FileIds = new List<long> { externalFileId },

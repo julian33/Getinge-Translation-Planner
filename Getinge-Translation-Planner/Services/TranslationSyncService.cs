@@ -76,7 +76,7 @@ public class TranslationSyncService : ITranslationSyncService
                     
                     if (task.Deadline <= DateTime.Now && task.Status == TranslationStatus.Pending)
                     {
-                        await _translationSystem.StartAutoTranslationAsync(group.Key, task.TranslationItem.Language);
+                        await _translationSystem.StartAutoTranslationAsync(group.Key.FileId, task.TranslationItem.Language);
                         task.Status = TranslationStatus.TranslationStarted;
                     }
 
