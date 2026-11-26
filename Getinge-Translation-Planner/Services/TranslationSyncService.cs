@@ -37,20 +37,22 @@ public class TranslationSyncService : ITranslationSyncService
     {
         //Create a new database context for the operation. This ensures that the context is fresh and not affected by any previous operations.
         await using var db = await _factory.CreateDbContextAsync();
-        var pending = await db.TranslationTask
+        var activeTasks = await db.TranslationTask
             .Include(t => t.TranslationItem)
-            .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null && t.ExternalProjectId != null)
+            .Include(t => t.User)
+            .Where(t => t.ExternalFileId != null &&
+                (t.Status == TranslationStatus.Pending || t.Status == TranslationStatus.TranslationStarted))
             .ToListAsync(ct);
 
-        // Group the pending translation tasks by their ExternalFileId to minimize the number of API calls to Crowdin.
-        foreach (var group in pending.GroupBy(t => (FileId: t.ExternalFileId!.Value, ProjectId: t.ExternalProjectId!.Value)))
+        // Fetch Crowdin status once per file in the configured project.
+        foreach (var group in activeTasks.GroupBy(t => t.ExternalFileId!.Value))
         {
             // Check if the operation has been canceled before proceeding with the synchronization.
             ct.ThrowIfCancellationRequested();
-
+            
             try
             {
-                var statuses = await _translationSystem.GetStatusAsync(group.Key.FileId);
+                var statuses = await _translationSystem.GetStatusAsync(group.Key);
 
                 foreach (var task in group)
                 {
@@ -70,20 +72,19 @@ public class TranslationSyncService : ITranslationSyncService
                     if (status is null)
                     {
                         _log.LogWarning("No Crowdin status for language {Lang} on file {FileId}",
-                            task.TranslationItem.Language, group.Key.FileId);
+                            task.TranslationItem.Language, group.Key);
                         continue;
                     }
                     
-                    if (task.Deadline <= DateTime.Now && task.Status == TranslationStatus.Pending)
-                    {
-                        await _translationSystem.StartAutoTranslationAsync(group.Key.FileId, task.TranslationItem.Language);
-                        task.Status = TranslationStatus.TranslationStarted;
-                    }
-
                     if (status.IsReady)
                     {
                         await _emailService.NotifyTranslationFinished(translationEmailData);
                         task.Status = TranslationStatus.Finished;
+                    }
+                    else if (task.Status == TranslationStatus.Pending && task.Deadline <= DateTime.UtcNow)
+                    {
+                        await _translationSystem.StartAutoTranslationAsync(group.Key, task.TranslationItem.Language);
+                        task.Status = TranslationStatus.TranslationStarted;
                     }
 
                 }
@@ -109,7 +110,7 @@ public class TranslationSyncService : ITranslationSyncService
     /// </summary>
     public class TranslationSyncWorker : BackgroundService
     {
-        private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<TranslationSyncWorker> _log;
 

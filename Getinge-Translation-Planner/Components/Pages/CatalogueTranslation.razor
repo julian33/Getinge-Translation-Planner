@@ -162,6 +162,9 @@ SelectedDate.Value.Date > DateTime.Today;
                 throw new InvalidOperationException("Could not retrieve a valid word count for this document.");
             }
 
+            // TODO Insert CROWDIN implementation here
+            
+
             // Creating translationItem
             var item = await ItemService.CreateItemAsync(
                 user.UserId,
@@ -179,7 +182,11 @@ SelectedDate.Value.Date > DateTime.Today;
                 SelectedCatalogue);
 
             //queue task
-            await ItemService.QueueTranslation(newTask, 10000);
+            if (!await ItemService.QueueTranslation(newTask, 10000))
+            {
+                ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota.";
+                return;
+            }
 
             success = $"Translation request created successfully for {selectedFile.Name}!";
         }

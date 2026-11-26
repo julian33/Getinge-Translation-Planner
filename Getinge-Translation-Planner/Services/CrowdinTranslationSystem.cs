@@ -161,14 +161,18 @@ public class CrowdinTranslationSystem : ITranslationSystem
     /// <returns>A task representing the asynchronous operation.</returns>
     /// https://support.crowdin.com/developer/api/v2/#tag/Translations/operation/api.projects.pre-translations.getMany
     public async Task StartAutoTranslationAsync(long externalFileId, string languageId)
-{
-    await _client.Translations.ApplyPreTranslation(ProjectId, new ApplyPreTranslationRequest
     {
-        LanguageIds = new List<string> { languageId }, //Lists since the API Can do multiple requests. 
-        FileIds = new List<long> { externalFileId },
-        Method = PreTranslationMethod.Mt,   //Method for translation
-        EngineId = 12345 // replace with our MT engine ID from Crowdin
-    });
-}
+        var engineId = _config.GetValue<int>("Crowdin:EngineId");
+        if (engineId <= 0)
+            throw new InvalidOperationException("Configure Crowdin:EngineId before starting machine translation.");
+
+        await _client.Translations.ApplyPreTranslation(ProjectId, new ApplyPreTranslationRequest
+        {
+            LanguageIds = new List<string> { languageId },
+            FileIds = new List<long> { externalFileId },
+            Method = PreTranslationMethod.Mt,
+            EngineId = engineId
+        });
+    }
 
 }

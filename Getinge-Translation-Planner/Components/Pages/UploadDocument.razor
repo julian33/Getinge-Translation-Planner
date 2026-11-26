@@ -15,7 +15,7 @@
 
     <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
     <label for="documentUpload" class="upload-button"">Upload Document:</label>
-    <InputFile id=" documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display: none;" />
+    <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display: none;" />
     @if (UploadedFile != null)
     {
         <p>Selected File: @UploadedFile.Name</p>
@@ -220,11 +220,19 @@
                 SelectedDate.Value,
                 fileId);
 
-            success = $"Translation request created successfully! Crowdin file ID: {fileId}";
+            var queued = await ItemService.QueueTranslation(task, 10000);
  
             UploadedFile = null;
             uploadedFileName = null;
             uploadedContent = null;
+
+            if (!queued)
+            {
+                ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota.";
+                return;
+            }
+
+            success = $"Translation request created successfully! Crowdin file ID: {fileId}";
         }
         catch (Exception ex)
         {

@@ -9,7 +9,7 @@ using Getinge_Translation_Planner.DataModels;
 
 namespace Getinge_Translation_Planner.Services;
 
-public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService emailService)
+public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService emailService, ILogger<ItemService> log)
 {
 
     // <summary>
@@ -122,7 +122,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
 
         dbListOfTasks.ForEach(task =>
         {
-            if ( task.Deadline.Year == CurrdateTime.Year &&
+            if (task.Status != TranslationStatus.Created &&
+            task.Deadline.Year == CurrdateTime.Year &&
             myCal.GetWeekOfYear(task.Deadline, myCWR, myFirstDOW) == 
             myCal.GetWeekOfYear(CurrdateTime, myCWR, myFirstDOW)&&
             task.ItemId != item.ItemId)
@@ -168,27 +169,41 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
     /// </summary>
     public async Task<bool> QueueTranslation(TranslationTask task, int quota)
     {   
-        await using var db = await factory.CreateDbContextAsync(); // new db context
+        await using var db = await factory.CreateDbContextAsync();
+        var queuedTask = await db.TranslationTask
+            .Include(t => t.User)
+            .Include(t => t.TranslationItem)
+            .SingleOrDefaultAsync(t => t.ItemId == task.ItemId && t.UserId == task.UserId)
+            ?? throw new KeyNotFoundException($"No translation task exists for item '{task.ItemId}' and user '{task.UserId}'.");
 
-        if (await IsQuotaMetAsync(task.Deadline, quota, task.ItemId))
+        if (queuedTask.TranslationItem.WordCount > quota ||
+            await IsQuotaMetAsync(queuedTask.Deadline, quota, queuedTask.ItemId))
         {
             return false;
         }
 
-        task.Status = TranslationStatus.Pending;
-        db.TranslationTask.Update(task);
+        queuedTask.Status = TranslationStatus.Pending;
         await db.SaveChangesAsync();
+        task.Status = queuedTask.Status;
 
         var data = new TranslationEmailData
         {
-            Username = task.User.Name,
-            ReceiverEmail = task.User.Email,
-            DocumentName = task.TranslationItem.ItemDescription,
-            TranslationDate = task.Deadline.ToString(),
+            Username = queuedTask.User.Name,
+            ReceiverEmail = queuedTask.User.Email,
+            DocumentName = queuedTask.TranslationItem.ItemDescription,
+            TranslationDate = queuedTask.Deadline.ToString(),
             CrowdinDocumentLink = ""
         };
 
-        await emailService.NotifyTranslationScheduled(data);
+        try
+        {
+            if (!await emailService.NotifyTranslationScheduled(data))
+                log.LogWarning("Scheduling email was not sent for translation item {ItemId}", queuedTask.ItemId);
+        }
+        catch (Exception ex)
+        {
+            log.LogError(ex, "Scheduling email failed for translation item {ItemId}", queuedTask.ItemId);
+        }
 
         return true;
     }
