@@ -208,7 +208,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
     public async Task<List<TranslationTask>> GetAllTranslationTasksByUserId(int userId)
     {
         await using var db = await factory.CreateDbContextAsync();
-        return await db.TranslationTask.Where(t => t.User.UserId == userId).AsNoTracking().ToListAsync();
+        return await db.TranslationTask.Include(t => t.TranslationItem).Where(t => t.User.UserId == userId).AsNoTracking().ToListAsync();
     }
 
     public async Task<List<TranslationTask>> GetUserSpecificTranslationTasksAsync(int userId)

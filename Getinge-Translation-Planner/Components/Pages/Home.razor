@@ -27,6 +27,7 @@
             <div>
                 <h3>@translation.TranslationItem.ItemId</h3>
                 <p>Status: @translation.Status</p>
+                <p>Translation date: @translation.Deadline.ToString()</p>
             </div>
         }
 
@@ -47,14 +48,6 @@
         Navigation.NavigateTo("/UploadDocument");
     }
 
-
-
-    private class TestTranslation
-    {
-        public String DocName {get; set; } = "";
-        public String Lang {get; set; } = "";
-        public String Status {get; set; } = "";
-    }
 
     private List<TranslationTask> MyTranslationTasks = new();
 
