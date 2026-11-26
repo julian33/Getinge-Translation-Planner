@@ -5,6 +5,7 @@ using Getinge_Translation_Planner.Model;
 using Microsoft.EntityFrameworkCore;
 using System;
 using System.Globalization;
+using Org.BouncyCastle.Asn1;
 
 namespace Getinge_Translation_Planner.Services;
 
@@ -102,9 +103,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     // <summary>
     // Function that takes a date and a quota and checks whether the quota for the week is already filled. 
     // </summary>
-    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, TranslationItem item)
+    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, int itemId)
     {
-
+        var item = await GetAllTranslationItemsAsync().ContinueWith(t => t.Result.FirstOrDefault(i => i.ItemId == itemId));
         //Guard to check if operation is larger than
         if (item.WordCount > Quota){throw new InvalidOperationException("Item is larger than the weekly quota.");}
 
@@ -145,7 +146,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     // </summary>
     public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item)
     {
-        if (!await IsQuotaMetAsync(dateTime, quota, item))
+        if (!await IsQuotaMetAsync(dateTime, quota, item.ItemId))
         {
             return dateTime;
         }
@@ -154,7 +155,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
         int daysToMonday = ((int)DayOfWeek.Monday - (int)dateTime.DayOfWeek + 7) % 7;
         dateTime = dateTime.AddDays(daysToMonday);
 
-        while (await IsQuotaMetAsync(dateTime, quota, item))
+        while (await IsQuotaMetAsync(dateTime, quota, item.ItemId))
         {
             dateTime = dateTime.AddDays(7);
         }
@@ -167,7 +168,8 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     public async Task<bool> QueueTranslation(TranslationTask task, int quota)
     {   
         await using var db = await factory.CreateDbContextAsync(); // new db context
-        if (await IsQuotaMetAsync(task.Deadline, quota, task.TranslationItem))
+
+        if (await IsQuotaMetAsync(task.Deadline, quota, task.ItemId))
         {
             return false;
         }
@@ -181,6 +183,18 @@ public class ItemService(IDbContextFactory<AppDbContext> factory)
     {
         await using var db = await factory.CreateDbContextAsync();
         return await db.TranslationItem.AsNoTracking().ToListAsync();
+    }
+
+    public async Task<List<TranslationTask>> GetAllTranslationTasksAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.TranslationTask.AsNoTracking().ToListAsync();
+    }
+
+    public async Task<List<TranslationTask>> GetAllTranslationTasksByUserId(int userId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.TranslationTask.Where(t => t.User.UserId == userId).AsNoTracking().ToListAsync();
     }
 
 }

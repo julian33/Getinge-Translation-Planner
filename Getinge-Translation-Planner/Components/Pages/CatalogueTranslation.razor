@@ -173,11 +173,14 @@
                 "1");
 
             // creating task
-            await ItemService.ConnectItemToTaskAsync(
+            var newTask = await ItemService.ConnectItemToTaskAsync(
                 item.ItemId,
                 user.UserId,
                 SelectedDate.Value,
                 SelectedCatalogue);
+
+            //queue task
+            await ItemService.QueueTranslation(newTask, 10000);
 
             success = $"Translation request created successfully for {selectedFile.Name}!";
         }
