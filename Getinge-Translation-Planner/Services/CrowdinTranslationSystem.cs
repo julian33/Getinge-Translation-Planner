@@ -136,7 +136,6 @@ public class CrowdinTranslationSystem : ITranslationSystem
     {
         const int limit = 500;
         var files = new List<TranslationFile>();
-
         for (int offset = 0; ; offset += limit)
         {
             var page = await _client.SourceFiles.ListFiles<FileCollectionResource>(
@@ -152,6 +151,13 @@ public class CrowdinTranslationSystem : ITranslationSystem
     // Crowdin rejects duplicate file names, so the same catalog document ordered twice would fail.
     private static string MakeUniqueName(string fileName) =>
         $"{Path.GetFileNameWithoutExtension(fileName)}_{DateTime.UtcNow:yyyyMMddHHmmss}{Path.GetExtension(fileName)}";
+<<<<<<< Updated upstream
+=======
+
+
+    
+}
+>>>>>>> Stashed changes
 
 
     /// <summary>

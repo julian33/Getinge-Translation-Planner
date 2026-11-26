@@ -28,6 +28,19 @@ public interface ITranslationSystem
     Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync();
 }
 
+    /// <summary>Deletes the document and its translations. Called when the review window expires.</summary>
+    Task DeleteAsync(long externalFileId, long projectId);
+
+
+    /// <summary>Returns a list of all files in the project. Used for the review portal.</summary>
+    Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync(long projectId);
+
+    /// <summary>Adds target languages to a document. Called when the user wants to add more target languages to an existing document.</summary>
+    Task<IReadOnlyDictionary<string, long>> AddTargetLanguagesAsync(
+    long externalFileId, IEnumerable<string> languageIds, DateTimeOffset? deadline = null);
+}
+
+public record TranslationProject(long Id, string Name);
 
 /// <summary>Status of one document in one target language.</summary>
 public record TranslationLanguageStatus(string LanguageId, int WordsTotal, int TranslationPercent, int ApprovalPercent)
