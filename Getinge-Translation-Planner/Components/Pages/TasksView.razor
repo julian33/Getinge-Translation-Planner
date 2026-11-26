@@ -106,7 +106,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        var user = CurrentUserService.CurrentUser;
+        var user = await CurrentUserService.GetCurrentUserAsync();
 
         if (user is null || !await RoleService.CanAsync(user, Permission.ViewAllProjects)) // coordinators and admins only
         {

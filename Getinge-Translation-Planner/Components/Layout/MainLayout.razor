@@ -7,7 +7,10 @@
 
 <div class="top-bar">
     <button style="top-margin: 20 px; left-margin: 20px;" @onclick="GoBack">Back</button>
-    <button style="top-margin: 20 px; left-margin: 20px;" @onclick="LogOut">Log Out</button>
+    <form method="post" action="/account/logout" style="display: inline;">
+    <AntiforgeryToken />
+    <button type="submit">Log Out</button>
+</form>
 
 </div>
 
@@ -41,9 +44,4 @@
         }
     }
 
-    private void LogOut()
-    {
-        Session.Logout();
-        Navigation.NavigateTo("/");
-    }
 }

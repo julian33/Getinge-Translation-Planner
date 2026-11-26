@@ -47,7 +47,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        User? user = CurrentUserService.CurrentUser;
+        User? user = await CurrentUserService.GetCurrentUserAsync();
 
         if(user == null || !await RoleService.CanAsync(user, Permission.ManageUsers)) //Can user access page? 
         {

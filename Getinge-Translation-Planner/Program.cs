@@ -4,6 +4,12 @@ using Getinge_Translation_Planner.Services;
 using Getinge_Translation_Planner.DataModels;
 using Microsoft.EntityFrameworkCore;
 using Crowdin.Api;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Mvc;
+using Getinge_Translation_Planner.Model;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,6 +30,14 @@ builder.Services.AddScoped<ITranslationSystem, CrowdinTranslationSystem>();
 builder.Services.AddScoped<ITranslationSyncService, TranslationSyncService>();
 builder.Services.AddScoped<TranslationOrderService>();
 builder.Services.AddHostedService<TranslationSyncWorker>();
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o => {
+        o.LoginPath = "/";
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
+        o.SlidingExpiration = true;
+    });
+builder.Services.AddAuthorization();
+builder.Services.AddCascadingAuthenticationState();
 
 // Add services to the container.
 builder.Services.AddHttpClient<ITranslationSystem, CrowdinTranslationSystem>();
@@ -38,6 +52,7 @@ builder.Services.AddSingleton(sp =>
 });
 
 var app = builder.Build();
+
 
 /* EmailService Example Section
 // Sample code for sending a custom email
@@ -80,8 +95,45 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
+
+app.MapPost("/account/login", async ([FromForm] string username, UserService users, HttpContext ctx) =>
+{
+    var user = await users.GetUserByNameAsync(username.Trim());
+    if (user is null) return Results.Redirect("/?error=invalid");
+
+    var roles = await users.GetRolesForUserAsync(user.UserId);
+    if (roles.Count == 0) return Results.Redirect("/?error=noroles");
+
+    var claims = new List<Claim>
+    {
+        new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+        new(ClaimTypes.Name, user.Name),
+    };
+    claims.AddRange(roles.Select(r => new Claim(ClaimTypes.Role, r.RoleName)));
+
+    await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
+        new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
+
+    if (roles.Count > 1 || roles.Any(r => r.RoleName == RoleNames.Admin))
+        return Results.Redirect("/SelectRole");
+
+    return roles[0].RoleName switch
+    {
+        RoleNames.Requester   => Results.Redirect("/Home"),
+        RoleNames.Coordinator => Results.Redirect("/Coordinator"),
+        _                     => Results.Redirect("/?error=unknownrole"),
+    };
+});
+
+app.MapPost("/account/logout", async (HttpContext ctx) =>
+{
+    await ctx.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    return Results.Redirect("/");
+});
+
 
 app.MapStaticAssets();
 app.MapRazorComponents<App>()

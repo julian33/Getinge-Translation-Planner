@@ -1,28 +1,28 @@
+using System.Security.Claims;
 using Getinge_Translation_Planner.Model;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace Getinge_Translation_Planner.Services;
 
 
-public class CurrentUserService(UserService users)  
+public class CurrentUserService(UserService users, AuthenticationStateProvider auth)  
 {
-    public User? CurrentUser { get; private set; } //Current user can be null
-
-    public bool IsLoggedIn() //statement which checks if the current user exists
+    private User? _cachedUser;
+    public async Task<bool> IsLoggedInAsync()
     {
-    return CurrentUser != null;
+        var state = await auth.GetAuthenticationStateAsync();
+        return state.User.Identity?.IsAuthenticated == true;
     }
 
-    public async Task<bool> TryLoginAsync(string name)
+    public async Task<User?> GetCurrentUserAsync()
     {
-        var found = await users.GetUserByNameAsync(name);
-        if (found is null) return false;
+        if (_cachedUser is not null) return _cachedUser;
 
-        CurrentUser = found;
-        return true;
-    }
+        var state = await auth.GetAuthenticationStateAsync();
+        var idClaim = state.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(idClaim, out var userId)) return null;
 
-    public void Logout()
-    {
-        CurrentUser = null;
+        _cachedUser = await users.GetUserByIdAsync(userId);
+        return _cachedUser;
     }
 }

@@ -21,11 +21,8 @@
     {
         <h2>Select Document</h2>
 
-        <input type="search"
-        placeholder="Search Catalogue..."
-        @bind="SearchTerm"
-        @bind:event="oninput"
-        style="margin-bottom: 15px;" />
+        <input type="search" placeholder="Search Catalogue..." @bind="SearchTerm" @bind:event="oninput"
+               style="margin-bottom: 15px;" />
 
         @if (!FilteredFiles.Any())
         {
@@ -44,13 +41,13 @@
             </select>
 
             <h1 style="margin-bottom: 20px;">Select Target Language</h1>
-        <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
-            <option value="">Select An Option</option>
-            @foreach (var language in AvailableLanguages)
-            {
-                <option value="@language">@language</option>
-            }
-        </select>
+            <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
+                <option value="">Select An Option</option>
+                @foreach (var language in AvailableLanguages)
+                {
+                    <option value="@language">@language</option>
+                }
+            </select>
         }
     }
 
@@ -60,7 +57,7 @@
     }
 
     <label>Choose Submission Date:</label>
-    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate"/>
+    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate" />
 
     <button @onclick="SendAsync" disabled="@(!CanSend)">
         @(sending ? "Creating Task..." : "Request Translation")
@@ -73,7 +70,7 @@
 
 </div>
 
-@code{
+@code {
     // note i made upload document first so a lot of code will be the same
     private String ErrorMessage = "";
     private String SelectedLanguage = "";
@@ -91,7 +88,8 @@
     private string SearchTerm = "";
 
     private bool CanSend =>
-        !sending && !loading && SelectedCatalogue != 0 && !string.IsNullOrEmpty(SelectedLanguage) && SelectedDate.HasValue && SelectedDate.Value.Date > DateTime.Today;
+        !sending && !loading && SelectedCatalogue != 0 && !string.IsNullOrEmpty(SelectedLanguage) && SelectedDate.HasValue &&
+SelectedDate.Value.Date > DateTime.Today;
 
 
     // Load after the first render, so the page shows "Loading..." instead of hanging.
@@ -131,7 +129,7 @@
     {
         if (!CanSend) return;
 
-        var user = CurrentUser.CurrentUser;
+        var user = await CurrentUser.GetCurrentUserAsync();
 
         if (user == null)
         {
