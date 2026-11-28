@@ -22,12 +22,17 @@ public interface ITranslationSystem
     /// Starts the translation. 
     /// </summary>
     Task StartAutoTranslationAsync(long externalFileId, string languageId);
-  
+
     Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync();
 
     Task<IReadOnlyList<TranslationFolder>> GetFoldersAsync();
+
+    /// <summary>Adds target languages to a document. Called when the user wants to add more target languages to an existing document.</summary>
+    Task<IReadOnlyDictionary<string, long>> AddTargetLanguagesAsync(
+    long externalFileId, IEnumerable<string> languageIds, DateTimeOffset? deadline = null);
 }
 
+public record TranslationProject(long Id, string Name);
 
 /// <summary>Status of one document in one target language.</summary>
 public record TranslationLanguageStatus(string LanguageId, int WordsTotal, int TranslationPercent, int ApprovalPercent)
