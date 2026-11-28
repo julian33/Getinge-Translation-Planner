@@ -6,8 +6,8 @@ public class TranslationItem
 {
     public int ItemId { get; set; }
     public string ItemDescription { get; set; } = ""; 
-    public User User { get; set; } = null!;
-    public int UserId {get; set;} 
+    public User? User { get; set; } = null!;
+    public int? UserId {get; set;} 
     public string Language { get; set; } = "";
     public string SourceLanguage { get; set; } = "";
     public int WordCount { get; set; }

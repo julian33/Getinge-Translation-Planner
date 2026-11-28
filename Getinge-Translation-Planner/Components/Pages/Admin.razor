@@ -9,28 +9,73 @@
 @inject RoleService RoleService
 @inject CurrentUserService CurrentUserService
 
-<pagetitle>Test</pagetitle>
-<h1>testSite</h1>
 
-<EditForm Model="this" OnSubmit="CreateUser" FormName="createUser">
+<div class="container mt-4">
+    <h2>Users</h2>
+
+    <table class="table table-striped table-hover table-bordered align-middle">
+        <thead class="table-dark">
+            <tr>
+                <th>ID</th>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var user in users)
+            {
+                <tr>
+                    <td>@user.UserId</td>
+                    <td>@user.Name</td>
+                    <td>@user.Email</td>
+                    <td>
+                        @if (user.UserId != Currentuser.UserId)
+                        {
+                            <button class="btn btn-danger" @onclick="() => DeleteUser(user.UserId)">Delete</button>
+                        }
+                        else
+                        {
+                            <span class="text-muted">Cannot delete yourself</span>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<EditForm Model="this" OnSubmit="CreateUser" FormName="createUser" class="card p-4 mx-auto" style="max-width: 480px;">
     <DataAnnotationsValidator />
-    <ValidationSummary />
+    <ValidationSummary class="alert alert-danger py-2" />
 
-    <label for="username">Username:</label>
-    <InputText id="username" @bind-Value="username" />
+    <div class="mb-3">
+        <h2>Create New User</h2>
+    </div>
 
-    <label for="email">Email:</label>
-    <InputText id="email" @bind-Value="email" />
+    <div class="mb-3">
+        <label for="username" class="form-label">Username</label>
+        <InputText id="username" class="form-control" @bind-Value="username" />
+    </div>
 
-    <InputSelect @bind-Value="selectedRoleId">
-        @foreach (var Role in roles)
-        {
-            <option value="@Role.RoleId">@Role.RoleName</option>
-        }
-    </InputSelect>
+    <div class="mb-3">
+        <label for="email" class="form-label">Email</label>
+        <InputText id="email" type="email" class="form-control" @bind-Value="email" />
+    </div>
 
-    <button type="submit">Create user</button>
+    <div class="mb-3">
+        <label for="role" class="form-label">Role</label>
+        <InputSelect id="role" class="form-select" @bind-Value="selectedRoleId">
+            @foreach (var role in roles)
+            {
+                <option value="@role.RoleId">@role.RoleName</option>
+            }
+        </InputSelect>
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">Create user</button>
 </EditForm>
+
 
 @code {
 
@@ -38,6 +83,9 @@
     private string email = "";
     private int selectedRoleId;
     private List<Role> roles = [];
+    private List<User> users = [];
+    
+    private User? Currentuser;
 
     private async Task CreateUser()
     {
@@ -45,11 +93,19 @@
         await UserService.AssignRoleAsync(user.UserId, selectedRoleId);
     }
 
+    private async Task DeleteUser(int userId)
+    {
+        await UserService.DeleteUserAsync(userId);
+        users = await UserService.GetUsersAsync();
+    }
+
     protected override async Task OnInitializedAsync()
     {
-        User? user = await CurrentUserService.GetCurrentUserAsync();
+        Currentuser = await CurrentUserService.GetCurrentUserAsync();
 
-        if(user == null || !await RoleService.CanAsync(user, Permission.ManageUsers)) //Can user access page? 
+        users = await UserService.GetUsersAsync();
+
+        if(Currentuser == null || !await RoleService.CanAsync(Currentuser, Permission.ManageUsers)) //Can user access page? 
         {
             Nav.NavigateTo("/", forceLoad: false);
             return; 

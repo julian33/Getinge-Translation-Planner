@@ -39,7 +39,7 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasIndex("RoleName")
                         .IsUnique();
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
 
                     b.HasData(
                         new
@@ -82,7 +82,7 @@ namespace Getinge_Translation_Planner.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("UserId")
+                    b.Property<int?>("UserId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Version")
@@ -96,7 +96,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationItem", (string)null);
+                    b.ToTable("TranslationItem");
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationTask", b =>
@@ -127,7 +127,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationTask", (string)null);
+                    b.ToTable("TranslationTask");
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
@@ -151,7 +151,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
 
                     b.HasData(
                         new
@@ -175,7 +175,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("UserRoles", (string)null);
+                    b.ToTable("UserRoles");
 
                     b.HasData(
                         new
@@ -190,8 +190,7 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("User");
                 });

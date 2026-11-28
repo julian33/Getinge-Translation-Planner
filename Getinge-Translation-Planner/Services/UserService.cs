@@ -60,6 +60,12 @@ public class UserService(IDbContextFactory<AppDbContext> factory)
         return await db.Roles.ToListAsync();
     }
 
+    public async Task<List<User>> GetUsersAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync(); // new db context
+        return await db.Users.ToListAsync();
+    }
+
     public async Task<List<Role>> GetRolesForUserAsync(int userId)
     {
         await using var db = await factory.CreateDbContextAsync();
