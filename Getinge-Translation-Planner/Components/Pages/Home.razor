@@ -28,8 +28,11 @@
 
         @foreach (var translation in MyTranslationTasks)
         {
-            <div>
-                <h3>@translation.TranslationItem.ItemId</h3>
+            <div class="card shadow-sm mb-3 w-100 p-3" style="max-width: 500px;">
+                <h4>@translation.TranslationItem.ItemDescription</h4>
+                <p>Crowdin ID: @translation.ExternalFileId</p>
+                <p>item ID: @translation.TranslationItem.ItemId</p>
+                <p>Language: @translation.TranslationItem.Language</p>
                 <p>Status: @translation.Status</p>
                 <p>Translation date: @translation.Deadline.ToString()</p>
                 <!-- Delete button -->
