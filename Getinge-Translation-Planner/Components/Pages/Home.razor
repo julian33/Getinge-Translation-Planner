@@ -83,6 +83,11 @@
         MyTranslationTasks = await itemService.GetAllTranslationTasksByUserId(user.UserId);
     }
 
+    /// <summary>
+    /// Downloads specific document related to translation. Alerts the user if its not possiple.  
+    /// </summary>
+    /// <param name="TranslationTask translation"></param>
+    /// <returns></returns>
     private async Task DownloadTranslation(TranslationTask translation)
     {
         try
@@ -96,18 +101,21 @@
             return;
             }
 
+            // Download the translation file from the translation system
             using var stream = await TranslationSystem.DownloadTranslationAsync(
             translation.ExternalFileId.Value,
             translation.TranslationItem.Language);
 
+            // Create a DotNetStreamReference to pass the stream to JavaScript
             using var streamRef = new DotNetStreamReference(stream);
 
-             
+             // Call the JavaScript function to download the file
             await JS.InvokeVoidAsync(
                 "downloadFileFromStream",
                 $"Translation_{translation.TranslationItem.ItemId}.docx",
                 streamRef
             );
+
         } catch (Exception ex)
         {
             Console.WriteLine(ex);
@@ -121,10 +129,11 @@
 
     protected override async Task OnInitializedAsync()
         {
-
+            // Load the current user and their translation tasks
             var user = await currentUserService.GetCurrentUserAsync();
             if (user == null) return;
 
+            // Load the translation tasks for the current user
             MyTranslationTasks = await itemService.GetAllTranslationTasksByUserId(
                 user.UserId);
         }

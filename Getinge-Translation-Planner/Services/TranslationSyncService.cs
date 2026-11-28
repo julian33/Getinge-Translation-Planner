@@ -105,7 +105,7 @@ public class TranslationSyncService : ITranslationSyncService
 
     /// <summary>
     /// Background worker that periodically calls SyncPendingAsync to synchronize translation tasks with Crowdin.
-    /// The worker runs every 5 minutes and logs any errors that occur during synchronization.
+    /// The worker runs every 5 seconds and logs any errors that occur during synchronization.
     /// documentation: https://learn.microsoft.com/da-dk/dotnet/api/system.threading.periodictimer?view=net-11.0
     /// </summary>
     public class TranslationSyncWorker : BackgroundService
