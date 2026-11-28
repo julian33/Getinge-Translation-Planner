@@ -1,11 +1,15 @@
 ﻿@page "/Home"
 @using Getinge_Translation_Planner.Model
 @using Getinge_Translation_Planner.Services
+@using Microsoft.JSInterop
 @layout MainLayout
 @rendermode InteractiveServer
 @inject NavigationManager Navigation
 @inject ItemService itemService
+@inject TaskService taskService
 @inject CurrentUserService currentUserService
+@inject IJSRuntime JS
+@inject ITranslationSystem TranslationSystem
 
 
 
@@ -28,6 +32,22 @@
                 <h3>@translation.TranslationItem.ItemId</h3>
                 <p>Status: @translation.Status</p>
                 <p>Translation date: @translation.Deadline.ToString()</p>
+                <!-- Delete button -->
+                @if (translation.Status.ToString() == "Created" ||
+                    translation.Status.ToString() == "Pending")
+                {
+                    <button class="btn btn-danger" @onclick="() => DeleteTranslation(
+                        translation.TranslationItem.ItemId)">
+                        Delete
+                    </button>
+                }
+                <!-- Download button -->
+                @if (translation.Status.ToString() == "Finished")
+                {
+                    <button class="btn btn-success" @onclick="() => DownloadTranslation(translation)">
+                        Download    
+                    </button>
+                }
             </div>
         }
 
@@ -51,8 +71,52 @@
 
     private List<TranslationTask> MyTranslationTasks = new();
 
+    private async Task DeleteTranslation(int ItemId)
+    {
 
+        var user = await currentUserService.GetCurrentUserAsync();
+        if (user == null) return;
 
+        await taskService.DeleteAsync(ItemId, user.UserId);
+
+        //reload tasks
+        MyTranslationTasks = await itemService.GetAllTranslationTasksByUserId(user.UserId);
+    }
+
+    private async Task DownloadTranslation(TranslationTask translation)
+    {
+        try
+        {
+
+            if (translation.ExternalFileId == null)
+            {
+            //alert
+            await JS.InvokeVoidAsync("alert",
+            "Cannot download translation: No external file ID found.");
+            return;
+            }
+
+            using var stream = await TranslationSystem.DownloadTranslationAsync(
+            translation.ExternalFileId.Value,
+            translation.TranslationItem.Language);
+
+            using var streamRef = new DotNetStreamReference(stream);
+
+             
+            await JS.InvokeVoidAsync(
+                "downloadFileFromStream",
+                $"Translation_{translation.TranslationItem.ItemId}.docx",
+                streamRef
+            );
+        } catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+
+            //Alert
+            await JS.InvokeVoidAsync("alert",
+            "Unable to download the translation. Please try again.");
+        }
+    }
     
 
     protected override async Task OnInitializedAsync()

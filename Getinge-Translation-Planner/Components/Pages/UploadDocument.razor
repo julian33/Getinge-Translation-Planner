@@ -213,7 +213,7 @@
                 wordCount,
                 "1");
 
-            // makes a translationTask, yippie!
+            // makes a translationTask.
             var task = await ItemService.ConnectItemToTaskAsync(
                 item.ItemId,
                 user.UserId,
@@ -228,7 +228,9 @@
 
             if (!queued)
             {
-                ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota.";
+                task.Deadline = await ItemService.SuggestNextDate(task.Deadline,10000,item);
+                ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota. \n New date sat for Translation";
+                task.Status = TranslationStatus.Pending;
                 return;
             }
 
