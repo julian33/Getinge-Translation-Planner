@@ -250,6 +250,19 @@ public class QuotaServiceTests
 
         fits.ShouldBeTrue();
     }
+
+    [Fact]
+    public async Task GetWeekSummaryAsync_DeadlineAfterMidnightDKTime_CountsInNextWeek()
+    {
+        var deadline = new DateTime(2026, 11, 29, 23, 30, 0, DateTimeKind.Utc);
+        AddTaskToDatabase(deadline, 1200);
+
+        var oldWeek = await _systemTest.GetWeekSummaryAsync(new DateOnly(2026, 11, 23));
+        var newWeek = await _systemTest.GetWeekSummaryAsync(new DateOnly(2026, 11, 30));
+
+        oldWeek.Workload.ShouldBe(0);
+        newWeek.Workload.ShouldBe(1200);
+    }
 }
 
 // Opretter en test-database som kan kaldes til tests
