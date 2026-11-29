@@ -95,7 +95,7 @@ public class QuotaServiceTests
         TranslationTask task = new TranslationTask
         {
             ItemId = item.ItemId,
-            UserId = item.UserId,
+            UserId = 1,
             Deadline = deadlineUtc,
             PostTime = DateTime.UtcNow,
         };
