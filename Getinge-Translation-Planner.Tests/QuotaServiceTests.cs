@@ -76,7 +76,7 @@ public class QuotaServiceTests
         _systemTest = new QuotaService(_factory);
     }
 
-    private void AddTaskToDatabase(DateTime deadlineUtc, int wordCount)
+    private int AddTaskToDatabase(DateTime deadlineUtc, int wordCount)
     {
         using var db = _factory.CreateDbContext();
 
@@ -101,6 +101,8 @@ public class QuotaServiceTests
         };
         db.TranslationTask.Add(task);
         db.SaveChanges();
+
+        return item.ItemId;
     }
 
     private void AddWeeklyQuotaToDatabase(DateOnly weekStart, int maxWords)
@@ -198,6 +200,55 @@ public class QuotaServiceTests
         });
 
         ex.ParamName.ShouldBe("maxWords");
+    }
+
+    [Fact]
+    public async Task FitsInWeekAsync_ExactQuota_ReturnsTrue()
+    {
+        var weekStart = new DateOnly(2026, 11, 23);
+        var weekMid = new DateTime(2026, 11, 25,  12, 0, 0, DateTimeKind.Utc);
+        var customQuota = 8000;
+        var wordCount = 1200;
+
+        AddTaskToDatabase(weekMid, wordCount);
+        AddWeeklyQuotaToDatabase(weekStart, customQuota);
+
+        var fits = await _systemTest.FitsInWeekAsync(weekMid, customQuota - wordCount, 0, 0);
+
+        fits.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task FitsInWeekAsync_OneWordPastQuota_ReturnsFalse()
+    {
+        var weekStart = new DateOnly(2026, 11, 23);
+        var weekMid = new DateTime(2026, 11, 25,  12, 0, 0, DateTimeKind.Utc);
+        var customQuota = 8000;
+        var wordCount = 1200;
+
+        AddTaskToDatabase(weekMid, wordCount);
+        AddWeeklyQuotaToDatabase(weekStart, customQuota);
+
+        var fits = await _systemTest.FitsInWeekAsync(weekMid, customQuota - wordCount + 1, 0, 0);
+
+        fits.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task FitsInWeekAsync_MovedTaskIsNotCountedTwice_ReturnsTrue()
+    {
+        var weekStart = new DateOnly(2026, 11, 23);
+        var weekMid = new DateTime(2026, 11, 25,  12, 0, 0, DateTimeKind.Utc);
+        var customQuota = 8000;
+        var wordCount = 1200;
+        
+        var itemId = AddTaskToDatabase(weekMid, wordCount);
+
+        AddWeeklyQuotaToDatabase(weekStart, customQuota);
+
+        var fits = await _systemTest.FitsInWeekAsync(weekMid, customQuota, itemId, 1);
+
+        fits.ShouldBeTrue();
     }
 }
 
