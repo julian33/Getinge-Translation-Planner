@@ -1,0 +1,92 @@
+@page "/SelectRole"
+@inject NavigationManager Navigation
+@inject CurrentUserService Session
+@inject UserService UserService
+
+@using Getinge_Translation_Planner.Model
+
+<div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+
+    <h1>Select Role</h1>
+
+    @if (loading)
+    {
+        <p>Loading Roles...</p>
+    }
+    else if (ErrorMessage != "")
+    {
+        <p style="color: red;">@ErrorMessage</p>
+    }
+    else
+    {
+        if (HasRole(RoleNames.Requester) || HasRole(RoleNames.Admin))
+        {
+            <button @onclick="ToUser" style="bottom-margin: 20px;">User View</button>
+        }
+
+        if (HasRole(RoleNames.Coordinator) || HasRole(RoleNames.Admin))
+        {
+            <button @onclick="ToCoordinator" style="bottom-margin: 20px;">Coordinator View</button>
+        }
+
+        if (HasRole(RoleNames.Admin))
+        {
+            <button @onclick="ToAdmin" style="bottom-margin: 20px;">Admin View</button>
+        }
+
+        <form method="post" action="/account/logout">
+            <AntiforgeryToken />
+            <button type="submit" style="margin-bottom: 20px;">Log Out</button>
+        </form>
+    }
+</div>
+
+
+@code
+{
+    private List<Role> UserRoles = [];
+    private bool loading = true;
+    private string ErrorMessage = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await Session.GetCurrentUserAsync();
+
+        if (user == null)
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        UserRoles = await UserService.GetRolesForUserAsync(user.UserId);
+
+        var roles = await UserService.GetRolesForUserAsync(user.UserId);
+
+        if (UserRoles.Count <= 1 && !roles.Any(r => r.RoleName == RoleNames.Admin))
+        {
+            Navigation.NavigateTo("/");
+            return;
+        }
+
+        loading = false;
+    }
+
+    private bool HasRole(string roleName)
+    {
+        return UserRoles.Any(r => r.RoleName == roleName);
+    }
+    private void ToUser()
+    {
+        Navigation.NavigateTo("/Home");
+    }
+
+    private void ToCoordinator()
+    {
+        Navigation.NavigateTo("/Coordinator");
+    }
+
+    private void ToAdmin()
+    {
+        Navigation.NavigateTo("/Admin");
+    }
+}

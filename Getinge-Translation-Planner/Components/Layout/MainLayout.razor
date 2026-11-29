@@ -1,39 +1,47 @@
 ﻿@inherits LayoutComponentBase
+@rendermode InteractiveServer
 @using Getinge_Translation_Planner.Services
 @inject CurrentUserService Session
-@inject NavigationManager Nav
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
 
-<div class="page">
-    <div class="sidebar">
-        <NavMenu />
-    </div>
+<div class="top-bar">
+    <button style="top-margin: 20 px; left-margin: 20px;" @onclick="GoBack">Back</button>
+    <form method="post" action="/account/logout" style="display: inline;">
+    <AntiforgeryToken />
+    <button type="submit">Log Out</button>
+</form>
 
-    <main>
-        <div class="top-row px-4">
-            <a href="https://learn.microsoft.com/aspnet/core/" target="_blank">About</a>
-        </div>
-
-        <article class="content px-4">
-            @if (Session.IsLoggedIn() || Nav.ToBaseRelativePath(Nav.Uri).StartsWith("login"))
-            {
-            @Body
-            }
-        </article>
-    </main>
 </div>
 
-<div id="blazor-error-ui" data-nosnippet>
-    An unhandled error has occurred.
-    <a href="." class="reload">Reload</a>
-    <span class="dismiss">🗙</span>
+<div>
+    @Body
 </div>
 
 
 
-@code { // Guard for all websites 
-    protected override void OnInitialized()
+
+
+@code {
+
+    private async Task GoBack()
     {
-        if (!Session.IsLoggedIn() && !Nav.ToBaseRelativePath(Nav.Uri).StartsWith("login"))
-        Nav.NavigateTo("/login");
+        var currentPage = Navigation.ToBaseRelativePath(Navigation.Uri);
+
+        switch (currentPage)
+        {
+            case "UploadDocument":
+                Navigation.NavigateTo("/Home");
+                break;
+
+            case "CatalogueTranslation":
+                Navigation.NavigateTo("/Home");
+                break;
+
+            default:
+                break;
+
+        }
     }
+
 }

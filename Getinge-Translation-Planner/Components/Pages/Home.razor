@@ -1,13 +1,68 @@
-﻿@page "/"
-@rendermode InteractiveServer
-@using Getinge_Translation_Planner.Services
+﻿@page "/Home"
 @using Getinge_Translation_Planner.Model
-@using Microsoft.AspNetCore.Components.Forms
-@inject UserService UserService
-@inject NavigationManager Nav
-@inject RoleService RoleService
-@inject CurrentUserService CurrentUserService
+@using Getinge_Translation_Planner.Services
+@layout MainLayout
+@rendermode InteractiveServer
+@inject NavigationManager Navigation
+@inject ItemService itemService
+@inject CurrentUserService currentUserService
 
-<PageTitle>Home</PageTitle>
 
-<h1>Hello, @CurrentUserService.CurrentUser.Name!</h1>
+
+<div style="display: flex; height: 100vh;">
+
+    <!-- This is for the left side -->
+    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; background-color: lightblue;">
+        <h1 style="margin-bottom: 50px;"">Request Translation</h1>
+        <button @onclick="CatalogueTranslation" style="bottom-margin: 10px;">Request From Catalogue</button>
+        <button @onclick="UploadTranslation">Upload Document For Translation</button>
+    </div>
+
+    <!-- This is for the right side -->
+    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
+        <h1>Translation Progress</h1>
+
+        @foreach (var translation in MyTranslationTasks)
+        {
+            <div>
+                <h3>@translation.TranslationItem.ItemId</h3>
+                <p>Status: @translation.Status</p>
+                <p>Translation date: @translation.Deadline.ToString()</p>
+            </div>
+        }
+
+    </div>
+
+</div>
+
+@code {
+
+
+    private void CatalogueTranslation()
+    {
+        Navigation.NavigateTo("/CatalogueTranslation");
+    }
+
+    private void UploadTranslation()
+    {
+        Navigation.NavigateTo("/UploadDocument");
+    }
+
+
+    private List<TranslationTask> MyTranslationTasks = new();
+
+
+
+    
+
+    protected override async Task OnInitializedAsync()
+        {
+
+            var user = await currentUserService.GetCurrentUserAsync();
+            if (user == null) return;
+
+            MyTranslationTasks = await itemService.GetAllTranslationTasksByUserId(
+                user.UserId);
+        }
+        
+}

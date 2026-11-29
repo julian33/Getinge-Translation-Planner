@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Getinge_Translation_Planner.Data;
 using Getinge_Translation_Planner.Model;
+using Getinge_Translation_Planner.DataModels;
 
 namespace Getinge_Translation_Planner.Services;
 
@@ -12,44 +13,59 @@ public interface ITranslationSyncService
 public class TranslationSyncService : ITranslationSyncService
 {
     private readonly ITranslationSystem _translationSystem;
+
+    private readonly EmailService _emailService; 
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly ILogger<TranslationSyncService> _log;
 
-    // <summary>
-    // Constructor for the TranslationSyncService class. Initializes the service with a translation system, database context, and logger.
-    // </summary>
-    public TranslationSyncService (ITranslationSystem translationSystem, IDbContextFactory<AppDbContext> factory, ILogger<TranslationSyncService> log)
+    /// <summary>
+    /// Constructor for the TranslationSyncService class. Initializes the service with a translation system, database context, and logger.
+    /// </summary>
+    public TranslationSyncService (ITranslationSystem translationSystem, IDbContextFactory<AppDbContext> factory, ILogger<TranslationSyncService> log, EmailService emailService)
     {
         _translationSystem = translationSystem;
         _factory = factory;
         _log = log;
+        _emailService = emailService;
     }
 
-    // <summary>
-    // Synchronizes the status of pending translation tasks with Crowdin.
-    // </summary>
+    /// <summary>
+    /// Synchronizes the status of pending translation tasks with Crowdin.
+    /// Also starts the auto translation of a given project. 
+    /// </summary>
     public async Task SyncPendingAsync(CancellationToken ct)
     {
         //Create a new database context for the operation. This ensures that the context is fresh and not affected by any previous operations.
         await using var db = await _factory.CreateDbContextAsync();
-        var pending = await db.TranslationTask
+        var activeTasks = await db.TranslationTask
             .Include(t => t.TranslationItem)
-            .Where(t => t.Status == TranslationStatus.Pending && t.ExternalFileId != null)
+            .Include(t => t.User)
+            .Where(t => t.ExternalFileId != null &&
+                (t.Status == TranslationStatus.Pending || t.Status == TranslationStatus.TranslationStarted))
             .ToListAsync(ct);
 
-        // Group the pending translation tasks by their ExternalFileId to minimize the number of API calls to Crowdin.
-        foreach (var group in pending.GroupBy(t => t.ExternalFileId!.Value))
+        // Fetch Crowdin status once per file in the configured project.
+        foreach (var group in activeTasks.GroupBy(t => t.ExternalFileId!.Value))
         {
             // Check if the operation has been canceled before proceeding with the synchronization.
             ct.ThrowIfCancellationRequested();
-
+            
             try
             {
-                // Fetch the status of the translation tasks from Crowdin for the current group of tasks.
                 var statuses = await _translationSystem.GetStatusAsync(group.Key);
 
                 foreach (var task in group)
                 {
+                    //Create translationEmailData
+                    var translationEmailData = new TranslationEmailData
+                    {
+                        Username = task.User.Name,
+                        ReceiverEmail = task.User.Email, 
+                        DocumentName = task.TranslationItem.ItemDescription,
+                        CrowdinDocumentLink = "",
+                        TranslationDate = task.Deadline.ToString()
+                    };
+
                     var status = statuses.FirstOrDefault(s =>
                         s.LanguageId.Equals(task.TranslationItem.Language, StringComparison.OrdinalIgnoreCase)); // Find the status for the specific language of the translation task.
 
@@ -59,10 +75,16 @@ public class TranslationSyncService : ITranslationSyncService
                             task.TranslationItem.Language, group.Key);
                         continue;
                     }
-
+                    
                     if (status.IsReady)
                     {
+                        await _emailService.NotifyTranslationFinished(translationEmailData);
                         task.Status = TranslationStatus.Finished;
+                    }
+                    else if (task.Status == TranslationStatus.Pending && task.Deadline <= DateTime.UtcNow)
+                    {
+                        await _translationSystem.StartAutoTranslationAsync(group.Key, task.TranslationItem.Language);
+                        task.Status = TranslationStatus.TranslationStarted;
                     }
 
                 }
@@ -81,14 +103,14 @@ public class TranslationSyncService : ITranslationSyncService
     }
 }
 
-    // <summary>
-    // Background worker that periodically calls SyncPendingAsync to synchronize translation tasks with Crowdin.
-    // The worker runs every 5 minutes and logs any errors that occur during synchronization.
-    // documentation: https://learn.microsoft.com/da-dk/dotnet/api/system.threading.periodictimer?view=net-11.0
-    // </summary>
+    /// <summary>
+    /// Background worker that periodically calls SyncPendingAsync to synchronize translation tasks with Crowdin.
+    /// The worker runs every 5 minutes and logs any errors that occur during synchronization.
+    /// documentation: https://learn.microsoft.com/da-dk/dotnet/api/system.threading.periodictimer?view=net-11.0
+    /// </summary>
     public class TranslationSyncWorker : BackgroundService
     {
-        private static readonly TimeSpan Interval = TimeSpan.FromMinutes(5);
+        private static readonly TimeSpan Interval = TimeSpan.FromSeconds(5);
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<TranslationSyncWorker> _log;
 
@@ -107,7 +129,7 @@ public class TranslationSyncService : ITranslationSyncService
                 {
                     using var scope = _scopeFactory.CreateScope();
                     var sync = scope.ServiceProvider.GetRequiredService<ITranslationSyncService>();
-                    await sync.SyncPendingAsync(ct);
+                    await sync.SyncPendingAsync(ct); //Make back end reflect crowdin.
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {

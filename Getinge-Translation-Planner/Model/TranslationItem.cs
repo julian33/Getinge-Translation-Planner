@@ -12,6 +12,7 @@ public class TranslationItem
     public string Language { get; set; } = "";
     public string SourceLanguage { get; set; } = "";
     public int WordCount { get; set; }
+    public long? ExternalProjectId { get; set; } // Crowdin project id, som tilhører project som dokumentet er sendt til. Sættes når dokumentet er sendt til Crowdin
     public string Version { get; set; } = "";
 }
 
@@ -25,6 +26,8 @@ public class TranslationTask
     public DateTime Deadline { get; set; }
     public TranslationStatus Status {get; set;} = TranslationStatus.Created;
     public long? ExternalFileId { get; set; }   // sættes når dokumentet er sendt til Crowdin
+
+    public long? ExternalProjectId { get; set; } // Crowdin project id, som tilhører project som dokumentet er sendt til. Sættes når dokumentet er sendt til Crowdin
 }
 
 // De uger hvor Coordinator har ændret noget
