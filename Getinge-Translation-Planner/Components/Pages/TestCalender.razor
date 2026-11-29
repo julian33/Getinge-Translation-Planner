@@ -14,7 +14,7 @@
     private async Task CreateTest()
     {
         var item = await ItemService.CreateItemAsync(1, "description","da","en", 1200, "1");
-        await ItemService.ConnectItemToTaskAsync(item.ItemId, 1, DateTime.UtcNow.AddHours(1));
+        await ItemService.ConnectItemToTaskAsync(item.ItemId, 1, DateTime.UtcNow.AddHours(1), 0);
     }
 
     private async Task FitsInWeek()

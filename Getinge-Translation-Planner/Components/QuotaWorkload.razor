@@ -36,7 +36,7 @@
         newMaxWords = summary.MaxWords;
 
         // Check if the current user has permission to view all projects
-        var user = CurrentUserService.CurrentUser;
+        var user = await CurrentUserService.GetCurrentUserAsync();
         
         if (user == null)
         {
