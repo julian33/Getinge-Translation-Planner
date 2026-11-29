@@ -1,11 +1,15 @@
 ﻿@page "/Home"
 @using Getinge_Translation_Planner.Model
 @using Getinge_Translation_Planner.Services
+@using Microsoft.JSInterop
 @layout MainLayout
 @rendermode InteractiveServer
 @inject NavigationManager Navigation
 @inject ItemService itemService
+@inject TaskService taskService
 @inject CurrentUserService currentUserService
+@inject IJSRuntime JS
+@inject ITranslationSystem TranslationSystem
 
 
 
@@ -24,10 +28,29 @@
 
         @foreach (var translation in MyTranslationTasks)
         {
-            <div>
-                <h3>@translation.TranslationItem.ItemId</h3>
+            <div class="card shadow-sm mb-3 w-100 p-3" style="max-width: 500px;">
+                <h4>@translation.TranslationItem.ItemDescription</h4>
+                <p>Crowdin ID: @translation.ExternalFileId</p>
+                <p>item ID: @translation.TranslationItem.ItemId</p>
+                <p>Language: @translation.TranslationItem.Language</p>
                 <p>Status: @translation.Status</p>
                 <p>Translation date: @translation.Deadline.ToString()</p>
+                <!-- Delete button -->
+                @if (translation.Status.ToString() == "Created" ||
+                    translation.Status.ToString() == "Pending")
+                {
+                    <button class="btn btn-danger" @onclick="() => DeleteTranslation(
+                        translation.TranslationItem.ItemId)">
+                        Delete
+                    </button>
+                }
+                <!-- Download button -->
+                @if (translation.Status.ToString() == "Finished")
+                {
+                    <button class="btn btn-success" @onclick="() => DownloadTranslation(translation)">
+                        Download    
+                    </button>
+                }
             </div>
         }
 
@@ -51,16 +74,70 @@
 
     private List<TranslationTask> MyTranslationTasks = new();
 
+    private async Task DeleteTranslation(int ItemId)
+    {
 
+        var user = await currentUserService.GetCurrentUserAsync();
+        if (user == null) return;
 
+        await taskService.DeleteAsync(ItemId, user.UserId);
+
+        //reload tasks
+        MyTranslationTasks = await itemService.GetAllTranslationTasksByUserId(user.UserId);
+    }
+
+    /// <summary>
+    /// Downloads specific document related to translation. Alerts the user if its not possiple.  
+    /// </summary>
+    /// <param name="TranslationTask translation"></param>
+    /// <returns></returns>
+    private async Task DownloadTranslation(TranslationTask translation)
+    {
+        try
+        {
+
+            if (translation.ExternalFileId == null)
+            {
+            //alert
+            await JS.InvokeVoidAsync("alert",
+            "Cannot download translation: No external file ID found.");
+            return;
+            }
+            
+
+            // Download the translation file from the translation system
+            using var stream = await TranslationSystem.DownloadTranslationAsync(
+            translation.ExternalFileId.Value,
+            translation.TranslationItem.Language);
+
+            // Create a DotNetStreamReference to pass the stream to JavaScript
+            using var streamRef = new DotNetStreamReference(stream);
+
+             // Call the JavaScript function to download the file
+            await JS.InvokeVoidAsync(
+                "downloadFileFromStream",
+                $"Translation_{translation.TranslationItem.ItemId}.docx",
+                streamRef
+            );
+
+        } catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+
+            //Alert
+            await JS.InvokeVoidAsync("alert",
+            "Unable to download the translation. Please try again.");
+        }
+    }
     
 
     protected override async Task OnInitializedAsync()
         {
-
+            // Load the current user and their translation tasks
             var user = await currentUserService.GetCurrentUserAsync();
             if (user == null) return;
 
+            // Load the translation tasks for the current user
             MyTranslationTasks = await itemService.GetAllTranslationTasksByUserId(
                 user.UserId);
         }

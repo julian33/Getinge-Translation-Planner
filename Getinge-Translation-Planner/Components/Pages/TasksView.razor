@@ -80,11 +80,12 @@
 
     private static readonly Column[] Columns =
     [
+        new("TaskId", "Task ID", r => (r.ItemId, r.UserId), false),
         new(nameof(TaskRow.ItemId), "Item", r => r.ItemDescription, true),
         new(nameof(TaskRow.SourceLanguage), "Source language", r => r.SourceLanguage, true),
         new(nameof(TaskRow.Language), "Target language", r => r.Language, true),
         new(nameof(TaskRow.WordCount), "Words", r => r.WordCount, false),
-        new(nameof(TaskRow.Version), "Version", r => r.Version, true),
+        new(nameof(TaskRow.Status), "Status", r => r.Status, false),
         new(nameof(TaskRow.UserName), "Requested by", r => r.UserName, true),
         new(nameof(TaskRow.PostTime), "Created", r => r.PostTime, false),
         new(nameof(TaskRow.Deadline), "Deadline", r => r.Deadline, true),
@@ -199,7 +200,7 @@
         if (after is null || Display(col.Value(before)) == Display(col.Value(after))) return;
 
         var change = $"{col.Header}: {Display(col.Value(before))} -> {Display(col.Value(after))}";
-        var itemField = field is nameof(TaskRow.SourceLanguage) or nameof(TaskRow.Language) or nameof(TaskRow.Version);
+        var itemField = field is nameof(TaskRow.SourceLanguage) or nameof(TaskRow.Language);
 
         var recipients = rows
             .Where(r => r == after || (itemField && r.ItemId == itemId))
@@ -242,6 +243,10 @@
 
     private string Arrow(string field) => !sortField.Equals( field, StringComparison.OrdinalIgnoreCase) ? "" : sortDescending ? "▼" : "▲";
 
-    private static string Display(object value) =>
-        value is DateTime date ? date.ToLocalTime().ToString(TaskService.DateFormat, System.Globalization.CultureInfo.InvariantCulture) : value.ToString() ?? "";
+    private static string Display(object value) => value switch
+    {
+        DateTime date => date.ToLocalTime().ToString(TaskService.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
+        ValueTuple<int, int> id => $"{id.Item1}-{id.Item2}",
+        _ => value.ToString() ?? ""
+    };
 }

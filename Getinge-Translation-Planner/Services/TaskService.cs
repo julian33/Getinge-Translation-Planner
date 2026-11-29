@@ -14,7 +14,7 @@ public record TaskRow(
     string SourceLanguage,
     string Language,
     int WordCount,
-    string Version,
+    TranslationStatus Status,
     DateTime PostTime,
     DateTime Deadline
 );
@@ -22,7 +22,7 @@ public record TaskRow(
 public class TaskService(IDbContextFactory<AppDbContext> factory)
 {
     public const string DateFormat = "yyyy-MM-dd HH:mm";
-    public static readonly string[] Languages = ["English", "Danish", "German", "Swedish"];
+    public static readonly string[] Languages = ["da", "de", "sv-SE", "en"];
 
     public async Task<List<TranslationItem>> GetItemsAsync()
     {
@@ -38,7 +38,7 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
         return await db.Set<TranslationTask>()
             .Select(t => new TaskRow(
                 t.ItemId, t.UserId, t.User.Name, t.User.Email, t.TranslationItem.ItemDescription, t.TranslationItem.SourceLanguage,
-                t.TranslationItem.Language, t.TranslationItem.WordCount, t.TranslationItem.Version, t.PostTime, t.Deadline))
+                t.TranslationItem.Language, t.TranslationItem.WordCount, t.Status, t.PostTime, t.Deadline))
             .ToListAsync();
     }
 
@@ -81,9 +81,6 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
             case nameof(TaskRow.Language):
                 item.Language = AllowedLanguage(value);
                 break;
-            case nameof(TaskRow.Version):
-                item.Version = value;
-                break;
             case nameof(TaskRow.Deadline):
                 if (!DateTime.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeLocal, out var deadline)) {
                     throw new ArgumentException($"date must be written as {DateFormat}");
@@ -112,7 +109,16 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
         }
 
         db.Remove(task);
-        db.Add(new TranslationTask { ItemId = itemId, UserId = userId, PostTime = task.PostTime, Deadline = task.Deadline });
+        db.Add(new TranslationTask
+        {
+            ItemId = itemId,
+            UserId = userId,
+            PostTime = task.PostTime,
+            Deadline = task.Deadline,
+            Status = task.Status,
+            ExternalFileId = task.ExternalFileId,
+            ExternalProjectId = task.ExternalProjectId
+        });
         await db.SaveChangesAsync();
         return (itemId, userId);
     }

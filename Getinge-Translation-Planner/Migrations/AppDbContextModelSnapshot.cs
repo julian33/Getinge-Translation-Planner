@@ -105,7 +105,7 @@ namespace Getinge_Translation_Planner.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
-                    b.Property<int>("UserId")
+                    b.Property<int?>("UserId")
                         .HasColumnType("integer");
 
                     b.Property<string>("Version")
@@ -226,8 +226,7 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasOne("Getinge_Translation_Planner.Model.User", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.SetNull)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("User");
                 });

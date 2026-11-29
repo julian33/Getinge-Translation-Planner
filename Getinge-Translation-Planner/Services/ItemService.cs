@@ -106,6 +106,11 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
     public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, int itemId)
     {
         var item = await GetAllTranslationItemsAsync().ContinueWith(t => t.Result.FirstOrDefault(i => i.ItemId == itemId));
+        if (item is null)
+        {
+            throw new KeyNotFoundException($"item with id: '{itemId}' does not exist");
+        }
+
         //Guard to check if operation is larger than
         if (item.WordCount > Quota){throw new InvalidOperationException("Item is larger than the weekly quota.");}
 
@@ -235,5 +240,5 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
 
         return tasks;
     }
-
+    
 }

@@ -1,8 +1,10 @@
 using Crowdin.Api;
 using Crowdin.Api.ProjectsGroups;
 using Crowdin.Api.SourceFiles;
+using Crowdin.Api.Tasks;
 using Crowdin.Api.Translations;
 using Getinge_Translation_Planner.DataModels;
+
 
 
 namespace Getinge_Translation_Planner.Services;
@@ -132,6 +134,7 @@ public class CrowdinTranslationSystem : ITranslationSystem
     public Task DeleteAsync(long externalFileId) =>
         _client.SourceFiles.DeleteFile(ProjectId, externalFileId);
 
+
     public async Task<IReadOnlyList<TranslationFile>> GetAllFilesAsync()
     {
         const int limit = 500;
@@ -173,6 +176,66 @@ public class CrowdinTranslationSystem : ITranslationSystem
             Method = PreTranslationMethod.Mt,
             EngineId = engineId
         });
+    }
+
+
+    /// <summary>
+    /// Opens an already uploaded source document for more target languages and creates a
+    /// translate task in Crowdin for each one. Languages the file already has are skipped.
+    /// Files are uploaded with all non-ordered languages excluded (see <see cref="SendSourceDocumentAsync"/>),
+    /// so adding a language means removing it from the file's excluded target languages.
+    /// </summary>
+    /// <param name="externalFileId">The Crowdin file ID of the source document.</param>
+    /// <param name="languageIds">The target languages to add.</param>
+    /// <param name="deadline">Optional deadline for the tasks.</param>
+    /// <returns>The created task ID per language. Languages the file already had are not included.</returns>
+    /// <exception cref="InvalidOperationException">If a language is not a target language in the project.</exception>
+    public async Task<IReadOnlyDictionary<string, long>> AddTargetLanguagesAsync(
+        long externalFileId,
+        IEnumerable<string> languageIds,
+        DateTimeOffset? deadline = null)
+    {
+        var wanted = languageIds.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var all = await GetTargetLanguagesAsync();
+
+        var notInProject = wanted.Except(all, StringComparer.OrdinalIgnoreCase).ToList();
+        if (notInProject.Count > 0)
+            throw new InvalidOperationException(
+                $"The following target languages are not in the project: {string.Join(", ", notInProject)}");
+
+        var file = await _client.SourceFiles.GetFile<FileResource>(ProjectId, externalFileId);
+        var excluded = file.ExcludedTargetLanguages ?? Array.Empty<string>();
+
+        // Only languages currently excluded from the file are "new" for this document.
+        var toAdd = excluded.Where(wanted.Contains).ToList();
+        if (toAdd.Count == 0)
+            return new Dictionary<string, long>();
+
+        await _client.SourceFiles.EditFile(ProjectId, externalFileId, new[]
+        {
+            new FilePatch
+            {
+                Operation = PatchOperation.Replace,
+                Path = FilePatchPath.ExcludedTargetLanguages,
+                Value = excluded.Except(toAdd, StringComparer.OrdinalIgnoreCase).ToList()
+            }
+        });
+
+        // Crowdin tasks are per language, so one task per added language.
+        var created = new Dictionary<string, long>();
+        foreach (var languageId in toAdd)
+        {
+            var task = await _client.Tasks.AddTask(ProjectId, new TaskCreateForm
+            {
+                Title = $"Translate {file.Name} to {languageId}",
+                LanguageId = languageId,
+                Type = TaskType.Translate,
+                FileIds = new List<long> { externalFileId },
+                DeadLine = deadline
+            });
+            created[languageId] = task.Id;
+        }
+        return created;
     }
 
 }
