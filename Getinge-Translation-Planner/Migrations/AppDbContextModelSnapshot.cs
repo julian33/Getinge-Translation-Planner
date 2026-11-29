@@ -22,6 +22,29 @@ namespace Getinge_Translation_Planner.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.QuotaSetting", b =>
+                {
+                    b.Property<int>("QuotaSettingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("QuotaSettingId"));
+
+                    b.Property<int>("DefaultMaxWords")
+                        .HasColumnType("integer");
+
+                    b.HasKey("QuotaSettingId");
+
+                    b.ToTable("QuotaSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            QuotaSettingId = 1,
+                            DefaultMaxWords = 10000
+                        });
+                });
+
             modelBuilder.Entity("Getinge_Translation_Planner.Model.Role", b =>
                 {
                     b.Property<int>("RoleId")
@@ -39,7 +62,7 @@ namespace Getinge_Translation_Planner.Migrations
                     b.HasIndex("RoleName")
                         .IsUnique();
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
 
                     b.HasData(
                         new
@@ -96,7 +119,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationItem", (string)null);
+                    b.ToTable("TranslationItem");
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationTask", b =>
@@ -127,7 +150,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("TranslationTask", (string)null);
+                    b.ToTable("TranslationTask");
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.User", b =>
@@ -151,7 +174,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
 
                     b.HasData(
                         new
@@ -175,7 +198,7 @@ namespace Getinge_Translation_Planner.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("UserRoles", (string)null);
+                    b.ToTable("UserRoles");
 
                     b.HasData(
                         new
@@ -183,6 +206,19 @@ namespace Getinge_Translation_Planner.Migrations
                             UserId = 1,
                             RoleId = 1
                         });
+                });
+
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.WeeklyQuota", b =>
+                {
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MaxWords")
+                        .HasColumnType("integer");
+
+                    b.HasKey("WeekStart");
+
+                    b.ToTable("WeeklyQuotas");
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationItem", b =>
