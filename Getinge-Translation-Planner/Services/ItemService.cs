@@ -102,52 +102,6 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
 
         return task;
     }
-    /// <summary>
-    /// Function that takes a date and a quota and checks whether the quota for the week is already filled. 
-    /// </summary>
-    public async Task<bool> IsQuotaMetAsync(DateTime CurrdateTime, int Quota, int itemId)
-    {
-        var item = await GetAllTranslationItemsAsync().ContinueWith(t => t.Result.FirstOrDefault(i => i.ItemId == itemId));
-        if (item is null)
-        {
-            throw new KeyNotFoundException($"item with id: '{itemId}' does not exist");
-        }
-
-        //Guard to check if operation is larger than
-        if (item.WordCount > Quota){throw new InvalidOperationException("Item is larger than the weekly quota.");}
-
-        await using var db = await factory.CreateDbContextAsync(); // new db context
-        var listOfTasks = new List<TranslationTask>();
-        var dbListOfTasks = await db.TranslationTask.Include(t => t.TranslationItem).ToListAsync();
-
-        CultureInfo myCI = new CultureInfo("en-US"); //Establish calendar for getting week number
-        Calendar myCal = myCI.Calendar;
-
-        //calendar rules (Danish)
-        var myCWR = CalendarWeekRule.FirstFourDayWeek;
-        var myFirstDOW = DayOfWeek.Monday;
-
-        dbListOfTasks.ForEach(task =>
-        {
-            if (task.Status != TranslationStatus.Created &&
-            task.Deadline.Year == CurrdateTime.Year &&
-            myCal.GetWeekOfYear(task.Deadline, myCWR, myFirstDOW) == 
-            myCal.GetWeekOfYear(CurrdateTime, myCWR, myFirstDOW)&&
-            task.ItemId != item.ItemId)
-            {
-            listOfTasks.Add(task);
-            }
-        });
-
-        int countOfWords = 0;
-
-        listOfTasks.ForEach(task => 
-        {
-            countOfWords += task.TranslationItem.WordCount;
-        });
-
-        return countOfWords + item.WordCount > Quota;
-    }
 
     /// <summary>
     /// Function that suggests the next available date for a translation task based on the weekly quota.
