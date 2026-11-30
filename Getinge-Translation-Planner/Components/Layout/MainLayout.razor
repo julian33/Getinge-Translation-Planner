@@ -1,6 +1,10 @@
 ﻿@inherits LayoutComponentBase
 @rendermode InteractiveServer
 @using Getinge_Translation_Planner.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@using Microsoft.AspNetCore.Authorization
+@using Getinge_Translation_Planner.Model
+@attribute [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Coordinator)]
 @inject CurrentUserService Session
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
@@ -9,12 +13,20 @@
     <aside>
         <div class="logo">Getinge Translation Planner</div>
 
+       
         <NavLink class="nav" href="/Home">Home</NavLink>
         <NavLink class="nav" href="/UploadDocument">Upload document</NavLink>
         <NavLink class="nav" href="/CatalogueTranslation">Catalogue Translation</NavLink>
-        <NavLink class="nav" href="/TasksView">Tasks</NavLink>
-        <NavLink class="nav" href="/Coordinator">Coordinator</NavLink>
-        <NavLink class="nav" href="/Admin">Admin</NavLink>
+
+        <AuthorizeView Roles="@($"{RoleNames.Admin},{RoleNames.Coordinator}")">
+            <NavLink class="nav" href="/TasksView">Tasks</NavLink>
+            <NavLink class="nav" href="/Coordinator">Coordinator</NavLink>
+        </AuthorizeView>
+
+        <AuthorizeView Roles="@RoleNames.Admin">
+            <NavLink class="nav" href="/Admin">Admin</NavLink>
+        </AuthorizeView>
+        
 
         <div class="user">
             <button class="nav" @onclick="GoBack">Back</button>

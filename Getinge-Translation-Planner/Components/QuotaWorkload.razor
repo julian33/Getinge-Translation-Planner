@@ -5,22 +5,31 @@
 
 @if (summary != null)
 {
-    <p>Chosen date: @Date</p>
+    <div class="card">
+        <p class="sub">Week of @Date.ToString("d MMM yyyy")</p>
 
-    if (canEdit)
-    {
-        <input @bind="newMaxWords" type="number" />
-        <button class="btn btn-primary" @onclick="SaveNewQuota">Save</button>
-    }
-    if (errorMessage != null)
-    {
-        <p class="text-danger">@errorMessage</p>
-    }
-    <p>New Quota: @newMaxWords</p>
-    <p>Max Words: @summary.MaxWords</p>
-    <p>Total workload: @summary.Workload</p>
-    <p>Remaining Words: @summary.Remaining</p>
-    
+        <div class="stats">
+            <div class="stat"><small>Weekly quota</small><b>@summary.MaxWords.ToString("N0")</b></div>
+            <div class="stat"><small>Workload</small><b>@summary.Workload.ToString("N0")</b></div>
+            <div class="stat"><small>Remaining</small><b>@summary.Remaining.ToString("N0")</b></div>
+        </div>
+
+        <div class="bar" role="progressbar" aria-valuenow="@Percent" aria-valuemin="0" aria-valuemax="100">
+            <div style="width:@(Percent)%"></div>
+        </div>
+
+        @if (canEdit)
+        {
+            <div class="row" style="margin-top:20px;">
+                <input @bind="newMaxWords" type="number" aria-label="New weekly quota"/>
+                <button class="btn2" @onclick="SaveNewQuota">Update quota</button>
+            </div>
+        }
+        @if (errorMessage != null)
+        {
+            <div class="alert bad"><span>@errorMessage</span></div>
+        }
+    </div>
 }
 @code {
     [Parameter]
@@ -30,6 +39,8 @@
 
     private WeekSummary? summary;
     private bool canEdit;
+    private int Percent => summary is null || summary.MaxWords == 0 ? 0 
+        : (int)Math.Min(100, Math.Round(summary.Workload * 100.0 / summary.MaxWords));
     protected override async Task OnParametersSetAsync()
     {
         summary = await QuotaService.GetWeekSummaryAsync(Date);

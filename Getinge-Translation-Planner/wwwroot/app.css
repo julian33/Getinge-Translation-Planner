@@ -250,7 +250,7 @@ h1 {
     font-weight: 500
 }
 
-select, input[type=number], input[type=date], input[type=search], input[type=email] {
+select, input[type=number], input[type=date], input[type=search], input[type=email], input[type=text] {
     font: inherit;
     color: var(--ink);
     background: var(--surface);
@@ -612,4 +612,50 @@ h1:focus {
     font-size: 12px;
     margin-top: 6px;
     max-width: 240px;
+}
+
+th.sortable {
+    cursor: pointer;
+    user-select: none;
+}
+
+th.sortable:hover {
+    color: var(--ink);
+}
+
+th.editable {
+    cursor: text;
+}
+
+td.cell-ok {
+    background: var(--ok-soft);
+}
+
+td.cell-bad {
+    background: var(--bad-soft);
+}
+
+.cell-edit {
+    min-width: 0;
+    width: 100%;
+    padding: 6px 8px;
+    font: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+}
+
+.login-card {
+    width: 100%;
+    max-width: 380px;
+}
+
+.login-card .logo {
+    padding: 0 0 22px;
+}
+
+.login-card input {
+    width: 100%;
+    min-width: 0;
 }

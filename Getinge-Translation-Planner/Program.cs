@@ -36,6 +36,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         o.LoginPath = "/";
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
+        o.AccessDeniedPath = "/Home";
     });
 builder.Services.AddAuthorization();
 builder.Services.AddCascadingAuthenticationState();
@@ -118,7 +119,9 @@ app.MapPost("/account/login", async ([FromForm] string username, UserService use
     await ctx.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme,
         new ClaimsPrincipal(new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme)));
 
-    if (roles.Count > 1 || roles.Any(r => r.RoleName == RoleNames.Admin))
+    return Results.Redirect("/Home");
+
+    /*if (roles.Count > 1 || roles.Any(r => r.RoleName == RoleNames.Admin))
         return Results.Redirect("/SelectRole");
 
     return roles[0].RoleName switch
@@ -126,7 +129,7 @@ app.MapPost("/account/login", async ([FromForm] string username, UserService use
         RoleNames.Requester   => Results.Redirect("/Home"),
         RoleNames.Coordinator => Results.Redirect("/Coordinator"),
         _                     => Results.Redirect("/?error=unknownrole"),
-    };
+    };*/
 });
 
 app.MapPost("/account/logout", async (HttpContext ctx) =>
