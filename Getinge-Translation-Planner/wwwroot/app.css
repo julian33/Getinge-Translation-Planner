@@ -156,6 +156,14 @@ h1 {
     align-items: start
 }
 
+.grid > .card + .card {
+    margin-top: 0;
+}
+
+.day.today {
+    border-color: var(--accent);
+}
+
 .card {
     background: var(--surface);
     border: 1px solid var(--line);
@@ -663,4 +671,16 @@ td.cell-bad {
 form.card input, form.card select {
     width: 100%;
     min-width: 0;
+}
+
+.opt {
+    min-width: 0;
+}
+
+.opt b, .opt small {
+    overflow-wrap: anywhere;
+}
+
+.calwrap {
+    max-width: 480px;
 }

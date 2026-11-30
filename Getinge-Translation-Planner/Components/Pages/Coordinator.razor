@@ -7,15 +7,21 @@
 <h1>Coordinator overview</h1>
 <p class="sub">Weekly quota, workload and translation tasks.</p>
 
-<QuotaWorkload Date="DateOnly.FromDateTime(DateTime.Today)"/>
+<QuotaWorkload Date="selectedDate"/>
 
-<div class="card">
-    <div class="step"><h2>Calendar</h2></div>
-    <p class="sub" style="margin:0">Daily quota calendar comes here.</p>
+<div class="grid" style="margin-top:20px">
+    <div class="card">
+        <div class="step"><h2>Calendar</h2></div>
+        <CalendarView @bind-Selected="selectedDate"/>
+    </div>
+
+    <div class="card"">
+        <div class="step"><h2>Tasks</h2></div>
+        <p class="sub">See and manage all translation tasks.</p>
+        <a class="btn2" href="/TasksView">Open tasks</a>
+    </div>
 </div>
 
-<div class="card"">
-    <div class="step"><h2>Tasks</h2></div>
-    <p class="sub">See and manage all translation tasks.</p>
-    <a class="btn2" href="/TasksView">Open tasks</a>
-</div>
+@code {
+    private DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);
+}
