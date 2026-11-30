@@ -1,0 +1,64 @@
+@inject QuotaService QuotaService
+@inject RoleService RoleService
+@inject CurrentUserService CurrentUserService
+@using Getinge_Translation_Planner.Services
+
+@if (summary != null)
+{
+    <p>Chosen date: @Date</p>
+
+    if (canEdit)
+    {
+        <input @bind="newMaxWords" type="number" />
+        <button class="btn btn-primary" @onclick="SaveNewQuota">Save</button>
+    }
+    if (errorMessage != null)
+    {
+        <p class="text-danger">@errorMessage</p>
+    }
+    <p>New Quota: @newMaxWords</p>
+    <p>Max Words: @summary.MaxWords</p>
+    <p>Total workload: @summary.Workload</p>
+    <p>Remaining Words: @summary.Remaining</p>
+    
+}
+@code {
+    [Parameter]
+    public DateOnly Date { get; set; }
+    private int newMaxWords;
+    private string? errorMessage;
+
+    private WeekSummary? summary;
+    private bool canEdit;
+    protected override async Task OnParametersSetAsync()
+    {
+        summary = await QuotaService.GetWeekSummaryAsync(Date);
+        newMaxWords = summary.MaxWords;
+
+        // Check if the current user has permission to view all projects
+        var user = await CurrentUserService.GetCurrentUserAsync();
+        
+        if (user == null)
+        {
+            canEdit = false;
+            return;
+        }
+        canEdit = await RoleService.CanAsync(user, Permission.ViewAllProjects);
+    }
+
+
+    protected async Task SaveNewQuota()
+    {
+        if (!canEdit) return;
+        errorMessage = null; // Reset error message before attempting to save
+
+        try
+        {
+            summary = await QuotaService.SetWeekQuotaAsync(Date, newMaxWords);
+        } catch (ArgumentOutOfRangeException error)
+        {
+            errorMessage = "New quota cannot be negative: " + error.Message;
+        }
+
+    }
+}

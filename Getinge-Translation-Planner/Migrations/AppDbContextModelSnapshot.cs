@@ -22,6 +22,29 @@ namespace Getinge_Translation_Planner.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.QuotaSetting", b =>
+                {
+                    b.Property<int>("QuotaSettingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("QuotaSettingId"));
+
+                    b.Property<int>("DefaultMaxWords")
+                        .HasColumnType("integer");
+
+                    b.HasKey("QuotaSettingId");
+
+                    b.ToTable("QuotaSettings");
+
+                    b.HasData(
+                        new
+                        {
+                            QuotaSettingId = 1,
+                            DefaultMaxWords = 10000
+                        });
+                });
+
             modelBuilder.Entity("Getinge_Translation_Planner.Model.Role", b =>
                 {
                     b.Property<int>("RoleId")
@@ -183,6 +206,19 @@ namespace Getinge_Translation_Planner.Migrations
                             UserId = 1,
                             RoleId = 1
                         });
+                });
+
+            modelBuilder.Entity("Getinge_Translation_Planner.Model.WeeklyQuota", b =>
+                {
+                    b.Property<DateOnly>("WeekStart")
+                        .HasColumnType("date");
+
+                    b.Property<int>("MaxWords")
+                        .HasColumnType("integer");
+
+                    b.HasKey("WeekStart");
+
+                    b.ToTable("WeeklyQuotas");
                 });
 
             modelBuilder.Entity("Getinge_Translation_Planner.Model.TranslationItem", b =>

@@ -9,6 +9,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<Role> Roles => Set<Role>();
     public DbSet<UserRole> UserRoles => Set<UserRole>();
+    public DbSet<WeeklyQuota> WeeklyQuotas => Set<WeeklyQuota>();
+    public DbSet<QuotaSetting> QuotaSettings => Set<QuotaSetting>();
     public DbSet<TranslationTask> TranslationTask { get; set; } 
     public DbSet<TranslationItem> TranslationItem { get; set; } 
 
@@ -76,5 +78,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         e.Property(t => t.Status).HasConversion<string>(); // Converts status to string. 
     });
+
+    b.Entity<WeeklyQuota>().HasKey(x => x.WeekStart); // WeekStart er datoen for ugens mandag (primary key)
+    b.Entity<QuotaSetting>().HasData(new QuotaSetting { QuotaSettingId = 1, DefaultMaxWords = 10000 }); // Kvoten for den uge, hvis der ikke er en WeeklyQuota for ugen - standardværdi
     }
 }
