@@ -11,54 +11,88 @@
 @using Getinge_Translation_Planner.Services
 @using Microsoft.AspNetCore.Components.Forms
 
-<div style="display: flex; flex-direction: column; justify-content: center; align-items: center;">
+<h1>Upload a document</h1>
+<p class="sub">Upload a file, choose a language and a deadline.</p>
 
-    <h1 style="margin-bottom: 20px; margin-top: 100px;">Select From Catalogue</h1>
-    <label for="documentUpload" class="upload-button"">Upload Document:</label>
-    <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display: none;" />
-    @if (UploadedFile != null)
-    {
-        <p>Selected File: @UploadedFile.Name</p>
-    }
-    <p style="color: red;">@ErrorMessage</p>
+<div class="grid">
+    <div>
+        <div class="card">
+            <div class = "step"><span>1</span><h2>Document</h2></div>
+            <label for="documentUpload" class="drop">
+                @if (UploadedFile != null)
+                {
+                    <b>@UploadedFile.Name</b><br /><u>Choose another file</u>
+                }
+                else
+                {
+                    <span><u>Choose a file</u> · DOCX only, max 50 MB</span>
+                }
+            </label>
+            <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display:none"/>
+        </div>
 
-    @if (loading)
-    {
-        <p>Loading Crowdin data...</p>
-    }
-    else
-    {
-        <label>Select Crowdin Folder:</label>
-        <select @bind="selectedFolderId">
-            <option value="">Root Folder</option>
-            @foreach (var folder in folderOptions)
+        <div class="card">
+            <div class="step"><span>2</span><h2>Folder and language</h2></div>
+            @if (loading)
             {
-                <option value="@folder.Id">@folder.Path</option>
+                <p class="sub" style="margin:0">Loading Crowdin data...</p>
             }
-        </select>
-
-        <h1 style="margin-bottom: 20px;">Select Target Language</h1>
-        <select @bind="SelectedLanguage" style="margin-bottom: 50px;">
-            <option value="">Select An Option</option>
-            @foreach (var language in AvailableLanguages)
+            else
             {
-                <option value="@language">@language</option>
+                <div class="row" style="align-items:flex-start">
+                    <div>
+                        <label for="folder" class="field-label">Crowdin folder</label>
+                        <select id="folder" @bind="selectedFolderId">
+                            <option value="">No folder</option>
+                            @foreach (var folder in folderOptions)
+                            {
+                                <option value="@folder.Id">@folder.Path</option>
+                            }
+                        </select>
+                        <small class="help">Where the file is stored in Crowdin.<br /> Leave empty if unsure.</small>
+                    </div>
+
+                    <div>
+                        <label for="language" class="field-label">Target language</label>
+                        <select id="language" @bind="SelectedLanguage">
+                            <option value="">Select a language</option>
+                            @foreach (var language in AvailableLanguages)
+                            {
+                                <option value="@language">@language</option>
+                            }
+                        </select>
+                    </div>
+                </div>
             }
-        </select>
-    }
+        </div>
 
-    <label>Choose Submition Date:</label>
-    <input style="bottom-margin: 50px;" type="date" @bind="SelectedDate" />
+        <div class="card">
+            <div class="step"><span>3</span><h2>Deadline</h2></div>
+            <input type="date" @bind="SelectedDate" aria-label="Deadline"/>
+        </div>
 
-    <button @onclick="SendAsync" disabled="@(!CanSend)">
-        @(sending ? "Uploading..." : "Upload Document For Translation")
-    </button>
-    @if (!string.IsNullOrEmpty(success))
-    {
-        <p style="color: green;">@success</p>
-    }
+        @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert bad"><span>@ErrorMessage</span></div>
+        }
+        @if (!string.IsNullOrEmpty(success))
+        {
+            <div class="alert ok"><span>@success</span></div>
+        }
+    </div>
 
-
+    <div class="card sum" style="position:sticky;top:24px;">
+        <div class="step"><h2>Summary</h2></div>
+        <dl>
+            <dt>Document</dt><dd>@(UploadedFile?.Name ?? "Not selected")</dd>
+            <dt>Folder</dt><dd>@(folderOptions?.FirstOrDefault(f => f.Id == selectedFolderId).Path ?? "No folder")</dd>
+            <dt>Language</dt><dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
+            <dt>Deadline</dt><dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
+        </dl>
+        <button class="btn" @onclick="SendAsync" disabled="@(!CanSend)">
+             @(sending ? "Uploading..." : "Upload Document For Translation")
+        </button>
+    </div>
 </div>
 
 @code {

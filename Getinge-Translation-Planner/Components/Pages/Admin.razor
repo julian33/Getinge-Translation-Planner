@@ -55,14 +55,14 @@
 
     <div class="mb-3">
         <label for="username" class="form-label">Username</label>
-        <InputText id="username" class="form-control" @bind-Value="username" />
+        <InputText id="username" type="search" class="form-control" @bind-Value="username" />
     </div>
-
+    <br />
     <div class="mb-3">
         <label for="email" class="form-label">Email</label>
         <InputText id="email" type="email" class="form-control" @bind-Value="email" />
     </div>
-
+    <br />
     <div class="mb-3">
         <label for="role" class="form-label">Role</label>
         <InputSelect id="role" class="form-select" @bind-Value="selectedRoleId">

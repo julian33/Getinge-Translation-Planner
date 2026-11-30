@@ -20,7 +20,10 @@
             <button class="nav" @onclick="GoBack">Back</button>
             <form method="post" action="/account/logout">
                 <AntiforgeryToken />
-                <button type="submit">Log Out</button>
+                <button class="nav">
+                    <label type="submit">Log Out</label>
+                </button>
+                
             </form>
         </div>
     </aside>
