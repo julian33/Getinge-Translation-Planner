@@ -659,3 +659,8 @@ td.cell-bad {
     width: 100%;
     min-width: 0;
 }
+
+form.card input, form.card select {
+    width: 100%;
+    min-width: 0;
+}

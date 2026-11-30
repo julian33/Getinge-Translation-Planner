@@ -5,26 +5,27 @@
 @using Getinge_Translation_Planner.Model
 @using Microsoft.AspNetCore.Components.Forms
 @using Microsoft.AspNetCore.Authorization
-@attribute [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Coordinator)]
+@attribute [Authorize(Roles = RoleNames.Admin)]
 @inject UserService UserService
 @inject NavigationManager Nav
 @inject RoleService RoleService
 @inject CurrentUserService CurrentUserService
 
+<h1>Admin</h1>
+<p class="sub">Manage users and their roles.</p>
 
-<div class="container mt-4">
-    <h2>Users</h2>
-
-    <table class="table table-striped table-hover table-bordered align-middle">
-        <thead class="table-dark">
+<div class="grid">
+    <div class="card tablewrap">
+        <div class="step"><h2>Users</h2></div>
+        <table class="table table-striped table-hover table-bordered align-middle">
+        
             <tr>
                 <th>ID</th>
                 <th>Username</th>
                 <th>Email</th>
-                <th>Action</th>
+                <th></th>
             </tr>
-        </thead>
-        <tbody>
+
             @foreach (var user in users)
             {
                 <tr>
@@ -32,51 +33,43 @@
                     <td>@user.Name</td>
                     <td>@user.Email</td>
                     <td>
-                        @if (user.UserId != Currentuser.UserId)
+                        @if (user.UserId != Currentuser?.UserId)
                         {
-                            <button class="btn btn-danger" @onclick="() => DeleteUser(user.UserId)">Delete</button>
+                            <button class="btn2 danger" @onclick="() => DeleteUser(user.UserId)">Delete</button>
                         }
                         else
                         {
-                            <span class="text-muted">Cannot delete yourself</span>
+                            <span class="pill a">You</span>
                         }
                     </td>
                 </tr>
             }
-        </tbody>
-    </table>
-</div>
-
-<EditForm Model="this" OnSubmit="CreateUser" FormName="createUser" class="card p-4 mx-auto" style="max-width: 480px;">
-    <DataAnnotationsValidator />
-    <ValidationSummary class="alert alert-danger py-2" />
-
-    <div class="mb-3">
-        <h2>Create New User</h2>
+        </table>
     </div>
 
-    <div class="mb-3">
-        <label for="username" class="form-label">Username</label>
-        <InputText id="username" type="search" class="form-control" @bind-Value="username" />
-    </div>
-    <br />
-    <div class="mb-3">
-        <label for="email" class="form-label">Email</label>
-        <InputText id="email" type="email" class="form-control" @bind-Value="email" />
-    </div>
-    <br />
-    <div class="mb-3">
-        <label for="role" class="form-label">Role</label>
-        <InputSelect id="role" class="form-select" @bind-Value="selectedRoleId">
+    <EditForm Model="this" OnSubmit="CreateUser" FormName="createUser" class="card">
+        <DataAnnotationsValidator />
+        <ValidationSummary/>
+
+        <div class="step"><h2>Create New User</h2></div>
+        <label for="username" class="field-label">Username</label>
+        <InputText id="username" type="text" @bind-Value="username" />
+
+        <label for="email" class="field-label" style="margin-top:14px">Email</label>
+        <InputText id="email" type="email" @bind-Value="email" />
+
+        <label for="role" class="field-label" style="margin-top:14px">Role</label>
+        <InputSelect id="role" @bind-Value="selectedRoleId">
+            <option value="0" disabled>Select a role</option>
             @foreach (var role in roles)
             {
                 <option value="@role.RoleId">@role.RoleName</option>
             }
         </InputSelect>
-    </div>
 
-    <button type="submit" class="btn btn-primary w-100">Create user</button>
-</EditForm>
+        <button type="submit" class="btn" disabled="@(selectedRoleId == 0)">Create user</button>
+    </EditForm>
+</div>
 
 
 @code {
@@ -93,6 +86,11 @@
     {
         var user = await UserService.CreateUserAsync(username, email);
         await UserService.AssignRoleAsync(user.UserId, selectedRoleId);
+
+        users = await UserService.GetUsersAsync();
+        username = "";
+        email = "";
+        selectedRoleId = 0;
     }
 
     private async Task DeleteUser(int userId)
