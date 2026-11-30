@@ -5,20 +5,30 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
-<div class="top-bar">
-    <button style="top-margin: 20 px; left-margin: 20px;" @onclick="GoBack">Back</button>
-    <form method="post" action="/account/logout" style="display: inline;">
-    <AntiforgeryToken />
-    <button type="submit">Log Out</button>
-</form>
+<div class="app">
+    <aside>
+        <div class="logo">Getinge Translation Planner</div>
 
-</div>
+        <NavLink class="nav" href="/Home">Home</NavLink>
+        <NavLink class="nav" href="/UploadDocument">Upload document</NavLink>
+        <NavLink class="nav" href="/CatalogueTranslation">Catalogue Translation</NavLink>
+        <NavLink class="nav" href="/TasksView">Tasks</NavLink>
+        <NavLink class="nav" href="/Coordinator">Coordinator</NavLink>
+        <NavLink class="nav" href="/Admin">Admin</NavLink>
 
-<div>
+        <div class="user">
+            <button class="nav" @onclick="GoBack">Back</button>
+            <form method="post" action="/account/logout">
+                <AntiforgeryToken />
+                <button type="submit">Log Out</button>
+            </form>
+        </div>
+    </aside>
+
+    <main>    
     @Body
+    </main>
 </div>
-
-
 
 
 

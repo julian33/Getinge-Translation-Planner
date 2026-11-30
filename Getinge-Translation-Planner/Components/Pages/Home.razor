@@ -12,51 +12,71 @@
 @inject ITranslationSystem TranslationSystem
 
 
+<h1>Request a translation</h1>
+<p class="sub">Choose how you want to request a translation.</p>
 
-<div style="display: flex; height: 100vh;">
-
-    <!-- This is for the left side -->
-    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; background-color: lightblue;">
-        <h1 style="margin-bottom: 50px;"">Request Translation</h1>
-        <button @onclick="CatalogueTranslation" style="bottom-margin: 10px;">Request From Catalogue</button>
-        <button @onclick="UploadTranslation">Upload Document For Translation</button>
+<div class="card">
+    <div class="opts">
+        <button class=opt @onclick="CatalogueTranslation"
+            <b>Request from catalogue</b>
+            <small>Choose an existing document</small>
+        </button>
+        <button class=opt @onclick="UploadTranslation"
+            <b>Upload document</b>
+            <small>Upload your own file for translation</small>
+        </button>
     </div>
+</div>
 
+<h1 style="margin-top:40px">Translation Progress</h1>
+<p class="sub">Track the status of your translations.</p>
     <!-- This is for the right side -->
-    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
-        <h1>Translation Progress</h1>
+    <div class="card tablewrap">
+    @if (MyTranslationTasks.Count == 0)
+    {
+        <p class ="sub" style="margin:0">You have no translations yet.</p>
+    }
+    else
+    {
+        <table>
+            <tr>
+                <th>Document</th>
+                <th>Item ID</th>
+                <th>Crowdin ID</th>
+                <th>Language</th>
+                <th>Translation date</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
 
         @foreach (var translation in MyTranslationTasks)
         {
-            <div class="card shadow-sm mb-3 w-100 p-3" style="max-width: 500px;">
-                <h4>@translation.TranslationItem.ItemDescription</h4>
-                <p>Crowdin ID: @translation.ExternalFileId</p>
-                <p>item ID: @translation.TranslationItem.ItemId</p>
-                <p>Language: @translation.TranslationItem.Language</p>
-                <p>Status: @translation.Status</p>
-                <p>Translation date: @translation.Deadline.ToString()</p>
-                <!-- Delete button -->
-                @if (translation.Status.ToString() == "Created" ||
-                    translation.Status.ToString() == "Pending")
-                {
-                    <button class="btn btn-danger" @onclick="() => DeleteTranslation(
-                        translation.TranslationItem.ItemId)">
-                        Delete
-                    </button>
-                }
-                <!-- Download button -->
-                @if (translation.Status.ToString() == "Finished")
-                {
-                    <button class="btn btn-success" @onclick="() => DownloadTranslation(translation)">
-                        Download    
-                    </button>
-                }
-            </div>
+            <tr>
+                <td>@translation.TranslationItem.ItemDescription</td>
+                <td>@translation.TranslationItem.ItemId</td>
+                <td>@translation.ExternalFileId</td>
+                <td>@translation.TranslationItem.Language</td>
+                <td>@translation.Deadline.ToString("d MMM yyyy")</td>
+                <td><span class="pill @PillClass(translation.Status.ToString())">@translation.Status</span></td>
+                <td>
+                    @if (translation.Status.ToString() == "Created" ||
+                        translation.Status.ToString() == "Pending")
+                    {
+                        <button class="btn2 danger" @onclick="() => DeleteTranslation(translation.TranslationItem.ItemId)">Delete</button>
+                    }
+                    <!-- Download button -->
+                    @if (translation.Status.ToString() == "Finished")
+                    {
+                        <button class="btn2" @onclick="() => DownloadTranslation(translation)">Download</button>
+                    }
+                </td>
+            </tr>
         }
-
-    </div>
-
+    </table>
+    }
 </div>
+
+
 
 @code {
 
@@ -71,6 +91,12 @@
         Navigation.NavigateTo("/UploadDocument");
     }
 
+    private string PillClass(string status) => status switch
+    {
+       "Finished" => "o",
+       "Created" or "Pending" => "w",
+       _ => "a"
+    };
 
     private List<TranslationTask> MyTranslationTasks = new();
 
