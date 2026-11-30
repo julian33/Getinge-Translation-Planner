@@ -228,7 +228,7 @@
 
             if (!queued)
             {
-                task.Deadline = await ItemService.SuggestNextDate(task.Deadline,10000,item);
+                task.Deadline = await ItemService.SuggestNextDate(task.Deadline,10000,item, user.UserId);
                 ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota. \n New date sat for Translation";
                 task.Status = TranslationStatus.Pending;
                 return;

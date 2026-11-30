@@ -6,15 +6,17 @@ using Microsoft.EntityFrameworkCore;
 using System;
 using System.Globalization;
 using Getinge_Translation_Planner.DataModels;
+using Getinge_Translation_Planner.Services;
 
 namespace Getinge_Translation_Planner.Services;
 
-public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService emailService, ILogger<ItemService> log)
+public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService emailService, ILogger<ItemService> log, QuotaService quotaService)
 {
 
-    // <summary>
-    // Function that creates a new translation item and saves it to the database.
-    // </summary>
+
+    /// <summary>
+    /// Function that creates a new translation item and saves it to the database.
+    /// </summary>
     public async Task<TranslationItem> CreateItemAsync(
         int userId, string itemDescription, string language, string sourceLanguage, int wordCount, string version)
     {
@@ -53,9 +55,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return item;
     }
 
-///<summary>
-/// Function that deletes a translation item from the database. Returns true if the item was deleted, false if no item with the given itemId existed. 
-///</summary>
+    ///<summary>
+    /// Function that deletes a translation item from the database. Returns true if the item was deleted, false if no item with the given itemId existed. 
+    ///</summary>
     public async Task<bool> DeleteItemAsync(int itemId)
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
@@ -150,9 +152,9 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
     /// <summary>
     /// Function that suggests the next available date for a translation task based on the weekly quota.
     /// </summary>
-    public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item)
+    public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item, int userId)
     {
-        if (!await IsQuotaMetAsync(dateTime, quota, item.ItemId))
+        if (!await quotaService.FitsInWeekAsync(dateTime, quota, item.ItemId, userId))
         {
             return dateTime;
         }
@@ -161,7 +163,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         int daysToMonday = ((int)DayOfWeek.Monday - (int)dateTime.DayOfWeek + 7) % 7;
         dateTime = dateTime.AddDays(daysToMonday);
 
-        while (await IsQuotaMetAsync(dateTime, quota, item.ItemId))
+        while (await quotaService.FitsInWeekAsync(dateTime, quota, item.ItemId, userId))
         {
             dateTime = dateTime.AddDays(7);
         }
@@ -182,7 +184,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
             ?? throw new KeyNotFoundException($"No translation task exists for item '{task.ItemId}' and user '{task.UserId}'.");
 
         if (queuedTask.TranslationItem.WordCount > quota ||
-            await IsQuotaMetAsync(queuedTask.Deadline, quota, queuedTask.ItemId))
+            await quotaService.FitsInWeekAsync(queuedTask.Deadline, quota, queuedTask.ItemId, task.UserId))
         {
             return false;
         }
