@@ -260,11 +260,21 @@
             uploadedFileName = null;
             uploadedContent = null;
 
-            if (!queued)
+            /*if (!queued)
             {
-                task.Deadline = await ItemService.SuggestNextDate(task.Deadline,10000,item);
+                task.Deadline = await ItemService.SuggestNextDate(task.Deadline,10000,item, user.UserId);
                 ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota. \n New date sat for Translation";
                 task.Status = TranslationStatus.Pending;
+                return;
+            }*/
+
+            if (!queued)
+            {
+                var newDeadline = await ItemService.SuggestNextDate(task.Deadline,10000,item, user.UserId);
+                await ItemService.UpdateDeadlineAsync(task.ItemId, task.UserId, newDeadline);
+                await ItemService.QueueTranslation(task, 10000);
+
+                success = $"The chosen week was full, so you translation was moved to {newDeadline.ToLocalTime():d MMM yyyy}.";
                 return;
             }
 
