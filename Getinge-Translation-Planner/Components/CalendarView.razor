@@ -1,0 +1,47 @@
+@using System.Globalization
+@using System.Runtime.InteropServices
+@using Microsoft.EntityFrameworkCore.Query.SqlExpressions
+
+<div class="calwrap">
+    <div class="calhead">
+        <button class="btn2" @onclick="() => ChangeMonth(-1)" aria-label="Previous month">&lsaquo;</button>
+        <span>@month.ToString("MMM yyyy", CultureInfo.GetCultureInfo("en-GB"))</span>
+        <button class="btn2" @onclick="() => ChangeMonth(1)" aria-label="Next month">&rsaquo;</button>
+    </div>
+
+    <div class="cal">
+        @foreach (var name in DayNames)
+        {
+            <div class="h">@name</div>
+        }
+        @for (int i = 0; i < Offset; i++)
+        {
+            <span></span>
+        }
+        
+        @for (int day = 1; day <= DaysInMonth; day++)
+        {
+            var date = new DateOnly(month.Year, month.Month, day);
+            <button class="day none @(date == Today ? "today" : "")"
+                aria-pressed="@(date == Selected ? "true" : "false")"
+                @onclick="() => Select(date)">@day</button>
+        }
+
+    </div>
+</div>
+
+
+@code {
+    [Parameter] public DateOnly Selected {get; set;}
+    [Parameter] public EventCallback<DateOnly> SelectedChanged {get; set;}
+
+    private static readonly string[] DayNames = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+    private DateOnly month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
+
+    private int Offset => ((int)month.DayOfWeek + 6) % 7;
+    private int DaysInMonth => DateTime.DaysInMonth(month.Year, month.Month);
+
+    private void ChangeMonth(int delta) => month = month.AddMonths(delta);
+    private Task Select(DateOnly date) => SelectedChanged.InvokeAsync(date);
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
+}

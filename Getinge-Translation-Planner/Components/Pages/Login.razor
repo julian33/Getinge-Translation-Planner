@@ -6,14 +6,22 @@
 
 <PageTitle>Login</PageTitle>
 
-<div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh;">
+<div class="card login-card">
+    <div class="logo">Getinge Translation Planner</div>
     <h1>Sign in</h1>
+    <p class="sub">Enter your username to continue.</p>
+
     <form method="post" action="/account/login">
         <AntiforgeryToken />
-        <input name="username" placeholder="Enter Username" />
-        <button type="submit">Sign in</button>
+        <label for="username" class="field-label">Username</label>
+        <input id="username" name="username" type="text" autocomplete="username" placeholder="Enter Username" />
+        <button type="submit" class="btn">Sign in</button>
     </form>
-    <p>@ErrorMessage</p>
+
+    @if (!string.IsNullOrEmpty(ErrorMessage))
+    {
+        <div class="alert bad"><span>@ErrorMessage</span></div>
+    }
 </div>
 
 

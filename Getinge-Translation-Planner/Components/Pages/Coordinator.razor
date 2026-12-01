@@ -1,17 +1,27 @@
 @page "/Coordinator"
 @layout MainLayout
+@using Microsoft.AspNetCore.Authorization
+@using Getinge_Translation_Planner.Model
+@attribute [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Coordinator)]
 
-<div style="display: flex; height: 100vh;">
-    
-    <!-- Left side -->
-    <div style=" display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; flex-direction: column;">
-        <h1>Calender</h1>
-        <h2>Daily Quota</h2>
+<h1>Coordinator overview</h1>
+<p class="sub">Weekly quota, workload and translation tasks.</p>
+
+<QuotaWorkload Date="selectedDate"/>
+
+<div class="grid" style="margin-top:20px">
+    <div class="card">
+        <div class="step"><h2>Calendar</h2></div>
+        <CalendarView @bind-Selected="selectedDate"/>
     </div>
 
-    <!-- Right side -->
-    <div style="display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center;">
-        <a href="/tasks">Tasks View</a>
+    <div class="card"">
+        <div class="step"><h2>Tasks</h2></div>
+        <p class="sub">See and manage all translation tasks.</p>
+        <a class="btn2" href="/TasksView">Open tasks</a>
     </div>
-
 </div>
+
+@code {
+    private DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);
+}

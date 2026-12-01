@@ -1,9 +1,8 @@
-
-
-.upload-button {
-    display: inline-block;
-    padding: 10px 20px;
-    background-color: lightgrey;
+.drop{
+    display: block;
     cursor: pointer;
-    border-radius: 5px;
+}
+
+.drop.hover {
+    border-color: var(--accent);
 }

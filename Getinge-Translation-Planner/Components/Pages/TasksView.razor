@@ -1,77 +1,87 @@
-@page "/tasks"
+@page "/TasksView"
 @inject TaskService TaskService
 @inject RoleService RoleService
 @inject CurrentUserService CurrentUserService
 @inject NavigationManager Nav
 @inject IJSRuntime JS
 @inject EmailService EmailService
+@using Microsoft.AspNetCore.Authorization
+@using Getinge_Translation_Planner.Model
+@attribute [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Coordinator)]
 
-<PageTitle>Tasks View</PageTitle>
-<h1>Tasks View</h1>
-<h2>Double click a field to edit. Not all fields can be edited</h2>
+<PageTitle>Tasks</PageTitle>
+<h1>Tasks</h1>
+<p class="sub">Double click a field to edit. Click a column header to sort.</p>
 
-<table class="table table-bordered">
+<div class="card tablewrap">
+    @if (rows.Count == 0)
+    {
+        <p class="sub" style="margin:0">No tasks yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    @foreach (var col in Columns)
+                    {
+                        <th class="sortable" @onclick="() => SortBy(col.Field)">@col.Header @Arrow(col.Field)</th>
+                    }
+                    <th></th>
+                </tr>
+            </thead>
 
-    <thead>
-        <tr>
-            @foreach (var col in Columns)
-            {
-                <th role="button" @onclick="() => SortBy(col.Field)">@col.Header @Arrow(col.Field)</th>
-            }
-            <th></th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var row in rows)
-        {
-            <tr>
-                @foreach (var col in Columns)
+            <tbody>
+                @foreach (var row in rows)
                 {
-                    var cell = new Cell(row.ItemId, row.UserId, col.Field);
-                    <td class="@CellClass(cell)" title="@(cell == resultCell ? resultMessage : null)"
-                        
-                        @ondblclick="() => StartEdit(cell, row, col)">
-                        @if (cell == editing && Options(col.Field) is { } options)
+                    <tr>
+                        @foreach (var col in Columns)
                         {
-                            <select class="form-select form-select-sm" @ref="editInput"
-                                    @bind="editValue" @bind:after="SaveAsync"
-                                    @onkeydown="OnEditKeyDown" @onblur="() => editing = null">
-                                @foreach (var (value, text) in options)
+                            var cell = new Cell(row.ItemId, row.UserId, col.Field);
+                            <td class="@CellClass(cell)" @(col.Editable ? "editable" : "")"
+                                title="@(cell == resultCell ? resultMessage : null)"
+                                @ondblclick="() => StartEdit(cell, row, col)">
+                                @if (cell == editing && Options(col.Field) is { } options)
                                 {
-                                    <option value="@value">@text</option>
+                                    <select class="cell-edit" @ref="editInput"
+                                            @bind="editValue" @bind:after="SaveAsync"
+                                            @onkeydown="OnEditKeyDown" @onblur="() => editing = null">
+                                        @foreach (var (value, text) in options)
+                                        {
+                                            <option value="@value">@text</option>
+                                        }
+                                    </select>
                                 }
-                            </select>
-                        }
-                        else if (cell == editing)
-                        {
-                            <input class="form-control form-control-sm" @ref="editInput"
-                                   @bind="editValue" @bind:event="oninput"
-                                   @onkeydown="OnEditKeyDown" @onblur="() => editing = null" />
-                        }
-                        else
-                        {
-                            @Display(col.Value(row))
-                        }
+                                else if (cell == editing)
+                                {
+                                    <input class="cell-edit" @ref="editInput"
+                                        @bind="editValue" @bind:event="oninput"
+                                        @onkeydown="OnEditKeyDown" @onblur="() => editing = null" />
+                                }
+                                else if (col.Field == nameof(TaskRow.Status))
+                                {
+                                    <span class="pill" @PillClass(Display(col.Value(row)))">@Display(col.Value(row))</span>
+                                }
+                                else
+                                {
+                                    @Display(col.Value(row))
+                                }
 
-                    </td>
+                            </td>
+                        }
+                        <td>
+                            <button class="btn2 danger" @onclick="() => DeleteAsync(row)">Delete</button>
+                        </td>
+                    </tr>
                 }
-                <td class="text-center align-middle">
-                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteAsync(row)">Delete</button>
-                </td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-@if (rows.Count == 0)
-{
-    <p>No tasks in the database.</p>
-}
+            </tbody>
+        </table>
+    }
+</div>
 
 @if (resultCell is not null && !resultOk)
 {
-    <p class="text-danger">Could not save: @resultMessage</p>
+    <div class="alert bad"><span>Could not save: @resultMessage</span></div>
 }
 
 @code {
@@ -239,7 +249,7 @@
         _ => null
     };
 
-    private string CellClass(Cell cell) => cell != resultCell ? "" : resultOk ? "table-success" : "table-danger";
+    private string CellClass(Cell cell) => cell != resultCell ? "" : resultOk ? "cell-ok" : "cell-bad";
 
     private string Arrow(string field) => !sortField.Equals( field, StringComparison.OrdinalIgnoreCase) ? "" : sortDescending ? "▼" : "▲";
 
@@ -248,5 +258,12 @@
         DateTime date => date.ToLocalTime().ToString(TaskService.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
         ValueTuple<int, int> id => $"{id.Item1}-{id.Item2}",
         _ => value.ToString() ?? ""
+    };
+
+    private string PillClass(string status) => status switch
+    {
+       "Finished" => "o",
+       "Created" or "Pending" => "w",
+       _ => "a"
     };
 }
