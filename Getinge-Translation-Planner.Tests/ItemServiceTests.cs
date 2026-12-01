@@ -6,6 +6,7 @@ using System.Globalization;
 using Getinge_Translation_Planner.DataModels;
 using Getinge_Translation_Planner.Services;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging.Abstractions;
 
 using Shouldly;
 using Xunit;
@@ -13,16 +14,14 @@ using Microsoft.EntityFrameworkCore.Query;
 
 
 using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
-using Getinge_Translation_Planner.Data;
 
-public class TestDbContextFactory : IDbContextFactory<AppDbContext>, IDisposable
+public class ItemTestDbContextFactory : IDbContextFactory<AppDbContext>, IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<AppDbContext> _options;
 
-    public TestDbContextFactory()
+    public ItemTestDbContextFactory()
     {
         _connection = new SqliteConnection("Data Source=:memory:");
         _connection.Open();
@@ -50,10 +49,11 @@ public class ItemServiceTests
     private readonly ItemService _itemService;
     private readonly IDbContextFactory<AppDbContext> _factory;
     private readonly EmailService _emailService;
+    private readonly QuotaService _quotaService;
 
     public ItemServiceTests()
     {
-        _factory = new TestDbContextFactory(); // unique DB per test instance
+        _factory = new ItemTestDbContextFactory(); // unique DB per test instance
 
         var config = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -65,8 +65,9 @@ public class ItemServiceTests
             .Build();
 
         _emailService = new EmailService(config);
+        _quotaService = new QuotaService(_factory);
+        _itemService = new ItemService(_factory, _emailService, NullLogger<ItemService>.Instance, _quotaService);
 
-        _itemService = new ItemService(_factory, _emailService);
     }
 
     [Fact]
@@ -298,9 +299,9 @@ public class ItemServiceTests
 
         // Act
         int quota = 100;
-        bool result = await _itemService.IsQuotaMetAsync(DateTime.Today, quota, item.ItemId);
+        bool result = await _quotaService.FitsInWeekAsync(DateTime.Today, item.WordCount, item.ItemId, userId);
 
-        result.ShouldBeFalse();
+        result.ShouldBeTrue();
         
     }
 
@@ -339,16 +340,17 @@ public class ItemServiceTests
 
         // Act
         int quota = 100;
+        await _quotaService.SetWeekQuotaAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(1)), quota);
 
-        var exception1 = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _itemService.IsQuotaMetAsync(DateTime.Today.AddDays(1), quota, itemHuge.ItemId));
-
+        bool hugeFits = await _quotaService.FitsInWeekAsync(DateTime.Today.AddDays(1).ToUniversalTime(), itemHuge.WordCount, itemHuge.ItemId, userId);
 
         await _itemService.ConnectItemToTaskAsync(itemBig1.ItemId, userId, DateTime.Today.AddDays(1), 999);
 
-        bool result = await _itemService.IsQuotaMetAsync(DateTime.Today.AddDays(1), quota, itemBig2.ItemId);
+        bool result = await _quotaService.FitsInWeekAsync(
+            DateTime.Today.AddDays(1).ToUniversalTime(), itemBig2.WordCount, itemBig2.ItemId, userId);
 
-        result.ShouldBeTrue();
+        hugeFits.ShouldBeFalse();
+        result.ShouldBeFalse();
         
     }
 
@@ -386,9 +388,11 @@ public class ItemServiceTests
     
         // Act
         int quota = 100;
-        DateTime suggestedDate = await _itemService.SuggestNextDate(DateTime.Today.AddDays(1), quota, itemBig2);
+        await _quotaService.SetWeekQuotaAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(1)), quota);
+
+        DateTime suggestedDate = await _itemService.SuggestNextDate(DateTime.Today.AddDays(1), quota, itemBig2, userId);
         (suggestedDate > DateTime.Today.AddDays(1)).ShouldBeTrue();
-        (await _itemService.IsQuotaMetAsync(suggestedDate, quota, itemBig2.ItemId)).ShouldBeFalse();
+        (await _quotaService.FitsInWeekAsync(suggestedDate, itemBig2.WordCount, itemBig2.ItemId, userId)).ShouldBeTrue();
 
     }
 

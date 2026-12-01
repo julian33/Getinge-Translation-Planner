@@ -75,7 +75,8 @@ public class QuotaService(IDbContextFactory<AppDbContext> factory)
     public async Task<bool> FitsInWeekAsync(DateTime deadline, int wordCount, int itemId, int userId)
     {
         // Find the monday from the currentWeek & Find the weekly quota for the current week
-        var weekStart = WeekStartOf(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(deadline, timeZone)));
+        var utcDeadline = deadline.Kind == DateTimeKind.Local ? deadline.ToUniversalTime() : deadline;
+        var weekStart = WeekStartOf(DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utcDeadline, timeZone)));
         var summary = await GetWeekSummaryAsync(weekStart);
 
         // Find the weeks current workload, without the task that is being moved
