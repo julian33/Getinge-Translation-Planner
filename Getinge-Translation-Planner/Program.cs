@@ -10,7 +10,7 @@ using Syncfusion.Licensing;
 var builder = WebApplication.CreateBuilder(args);
 
 // license register for Syncfusion CalenderScheduler
-SyncfusionLicenseProvider.RegisterLicense("Ngo9BigBOggjHTQxAR8/V1JBaF1cXGFCfFN0Q35YfkNyc0VHY1ZURXxbQ1ZhSXxVd0RhWX5ddXVRR2JaUkF9XEc=");
+SyncfusionLicenseProvider.RegisterLicense("Ngo9BigBOggjGyl/VkN+XU9HcVRLVGpAY1J0WGBYb1xzflBPallYT3RfQFtiS35RdERmXn9adH1URmtfVA==");
 
 // Add services to the container.
 builder.Services.AddRazorComponents()
