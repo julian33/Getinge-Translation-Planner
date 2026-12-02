@@ -21,6 +21,10 @@
         <a class="btn2" href="/TasksView">Open tasks</a>
     </div>
 </div>
+<div style ="margin-top:20px">
+    <TasklistSpecifics Date="selectedDate" />
+</div>
+
 
 @code {
     private DateOnly selectedDate = DateOnly.FromDateTime(DateTime.Today);

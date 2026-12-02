@@ -20,26 +20,32 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
     public async Task<TranslationItem> CreateItemAsync(
         int userId, string itemDescription, string language, string sourceLanguage, int wordCount, string version)
     {
-        if (string.IsNullOrWhiteSpace(itemDescription)) {
+        if (string.IsNullOrWhiteSpace(itemDescription))
+        {
             throw new ArgumentException("a description must be given to create item", nameof(itemDescription));
         }
-        if (string.IsNullOrWhiteSpace(language)) {
+        if (string.IsNullOrWhiteSpace(language))
+        {
             throw new ArgumentException("a target language must be given", nameof(language));
-        }   
-        if (string.IsNullOrWhiteSpace(sourceLanguage)) {
+        }
+        if (string.IsNullOrWhiteSpace(sourceLanguage))
+        {
             throw new ArgumentException("a source language must be given", nameof(sourceLanguage));
         }
-        if (wordCount <= 0) {
+        if (wordCount <= 0)
+        {
             throw new ArgumentOutOfRangeException(nameof(wordCount), "word count must be greater than 0");
         }
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId))
+        {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
         }
 
-        var item = new TranslationItem{
+        var item = new TranslationItem
+        {
             UserId = userId,
             ItemDescription = itemDescription.Trim(),
             Language = language.Trim(),
@@ -66,35 +72,40 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return deleted > 0; // false if no item with the itemId existed
     }
 
-    
+
     public async Task<TranslationTask> ConnectItemToTaskAsync(int itemId, int userId, DateTime deadline, long externalFileId)
     {
-        if (deadline <= DateTime.UtcNow) {
+        if (deadline <= DateTime.UtcNow)
+        {
             throw new ArgumentException("deadline must be in the future", nameof(deadline));
         }
 
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
-        if (!await db.Set<TranslationItem>().AnyAsync(i => i.ItemId == itemId)) {
+        if (!await db.Set<TranslationItem>().AnyAsync(i => i.ItemId == itemId))
+        {
             throw new KeyNotFoundException($"item with id: '{itemId}' does not exist");
         }
 
-        if (!await db.Users.AnyAsync(u => u.UserId == userId)) {
+        if (!await db.Users.AnyAsync(u => u.UserId == userId))
+        {
             throw new KeyNotFoundException($"user with id: '{userId}' does not exist");
         }
 
-        if (await db.Set<TranslationTask>().AnyAsync(t => t.ItemId == itemId && t.UserId == userId)) {
+        if (await db.Set<TranslationTask>().AnyAsync(t => t.ItemId == itemId && t.UserId == userId))
+        {
             throw new InvalidOperationException($"user '{userId}' already has a task for item '{itemId}'");
         }
 
-        var task = new TranslationTask {
+        var task = new TranslationTask
+        {
             ItemId = itemId,
             UserId = userId,
             PostTime = DateTime.UtcNow,
             Deadline = deadline.ToUniversalTime(), // store deadline in UTC to avoid timezone issues
             Status = TranslationStatus.Created,
             ExternalFileId = externalFileId
-            };
+        };
 
         db.Set<TranslationTask>().Add(task);
 
@@ -151,7 +162,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
     /// Returns true if the task was queued, false if the weekly quota is already met. 
     /// </summary>
     public async Task<bool> QueueTranslation(TranslationTask task, int quota)
-    {   
+    {
         await using var db = await factory.CreateDbContextAsync();
         var queuedTask = await db.TranslationTask
             .Include(t => t.User)
@@ -234,9 +245,10 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
 
         var task = await db.TranslationTask.SingleOrDefaultAsync(t => t.ItemId == itemId && t.UserId == userId)
             ?? throw new KeyNotFoundException($"No translation task exists for item '{itemId}' and user '{userId}'.");
-        
+
         task.Deadline = deadline.ToUniversalTime();
         await db.SaveChangesAsync();
     }
-    
+
+
 }

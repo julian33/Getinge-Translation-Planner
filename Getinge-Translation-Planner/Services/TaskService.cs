@@ -31,6 +31,16 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
         return await db.Set<TranslationItem>().AsNoTracking().OrderBy(i => i.ItemDescription).ToListAsync();
     }
 
+    public async Task<List<TranslationItem>> GetItemsWeekAsync(DateTime date)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        return await db.Set<TranslationItem>()
+        .Where(i => db.Set<TranslationTask>().Any(t => t.ItemId == i.ItemId && t.Deadline >= date && t.Deadline <= date.AddDays(7)))
+        .AsNoTracking().OrderBy(i => i.ItemDescription) 
+        .ToListAsync();
+    }
+
     public async Task<List<TaskRow>> GetTasksAsync()
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
@@ -41,6 +51,21 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
                 t.TranslationItem.Language, t.TranslationItem.WordCount, t.Status, t.PostTime, t.Deadline))
             .ToListAsync();
     }
+
+    public async Task<List<TaskRow>> GetTasksWeekAsync(DateTime date)
+    {
+        await using var db = await factory.CreateDbContextAsync(); // new db context
+
+        return await db.Set<TranslationTask>()
+            .Where( t => t.Deadline >= date && t.Deadline <= date.AddDays(7)) // only get tasks that are within the week of the given date
+            .Select(t => new TaskRow(
+                t.ItemId, t.UserId, t.User.Name, t.User.Email, t.TranslationItem.ItemDescription, t.TranslationItem.SourceLanguage,
+                t.TranslationItem.Language, t.TranslationItem.WordCount, t.Status, t.PostTime, t.Deadline))
+            .ToListAsync();
+    }
+    
+
+
 
     public async Task DeleteAsync(int itemId, int userId)
     {

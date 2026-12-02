@@ -1,0 +1,284 @@
+@inject TaskService TaskService
+@inject RoleService RoleService
+@inject CurrentUserService CurrentUserService
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@inject EmailService EmailService
+@using Microsoft.AspNetCore.Authorization
+@using Getinge_Translation_Planner.Model
+@attribute [Authorize(Roles = RoleNames.Admin + "," + RoleNames.Coordinator)]
+
+<p class="sub">Double click a field to edit. Click a column header to sort.</p>
+
+<div class="card tablewrap">
+    @if (rows.Count == 0)
+    {
+        <p class="sub" style="margin:0">No tasks yet.</p>
+    }
+    else
+    {
+        <table>
+            <thead>
+                <tr>
+                    @foreach (var col in Columns)
+                    {
+                        <th class="sortable" @onclick="() => SortBy(col.Field)">@col.Header @Arrow(col.Field)</th>
+                    }
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @foreach (var row in rows)
+                {
+                    <tr>
+                        @foreach (var col in Columns)
+                        {
+                            var cell = new Cell(row.ItemId, row.UserId, col.Field);
+                            <td class="@CellClass(cell) @(col.Editable ? "editable" : "")"
+                                title="@(cell == resultCell ? resultMessage : null)"
+                                @ondblclick="() => StartEdit(cell, row, col)">
+                                @if (cell == editing && Options(col.Field) is { } options)
+                                {
+                                    <select class="cell-edit" @ref="editInput"
+                                            @bind="editValue" @bind:after="SaveAsync"
+                                            @onkeydown="OnEditKeyDown" @onblur="() => editing = null">
+                                        @foreach (var (value, text) in options)
+                                        {
+                                            <option value="@value">@text</option>
+                                        }
+                                    </select>
+                                }
+                                else if (cell == editing)
+                                {
+                                    <input class="cell-edit" @ref="editInput"
+                                        @bind="editValue" @bind:event="oninput"
+                                        @onkeydown="OnEditKeyDown" @onblur="() => editing = null" />
+                                }
+                                else if (col.Field == nameof(TaskRow.Status))
+                                {
+                                    <span class="pill @PillClass(Display(col.Value(row)))">@Display(col.Value(row))</span>
+                                }
+                                else
+                                {
+                                    @Display(col.Value(row))
+                                }
+
+                            </td>
+                        }
+                        <td>
+                            <button class="btn2 danger" @onclick="() => DeleteAsync(row)">Delete</button>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+</div>
+
+@if (resultCell is not null && !resultOk)
+{
+    <div class="alert bad"><span>Could not save: @resultMessage</span></div>
+}
+
+@code {
+    [Parameter]
+    public DateOnly Date { get; set; }
+    private record Column(string Field, string Header, Func<TaskRow, object> Value, bool Editable);
+    private record struct Cell(int ItemId, int UserId, string Field);
+
+    private static readonly Column[] Columns =
+    [
+        new("TaskId", "Task ID", r => (r.ItemId, r.UserId), false),
+        new(nameof(TaskRow.ItemId), "Item", r => r.ItemDescription, true),
+        new(nameof(TaskRow.SourceLanguage), "Source language", r => r.SourceLanguage, true),
+        new(nameof(TaskRow.Language), "Target language", r => r.Language, true),
+        new(nameof(TaskRow.WordCount), "Words", r => r.WordCount, false),
+        new(nameof(TaskRow.Status), "Status", r => r.Status, false),
+        new(nameof(TaskRow.UserName), "Requested by", r => r.UserName, true),
+        new(nameof(TaskRow.PostTime), "Created", r => r.PostTime, false),
+        new(nameof(TaskRow.Deadline), "Deadline", r => r.Deadline, true),
+    ];
+
+    private List<TaskRow> rows = [];
+    private List<TranslationItem> items = [];
+    private bool canViewTasks;
+    private DateOnly? loadedDate;
+    private string sortField = nameof(TaskRow.Deadline);
+    private bool sortDescending;
+
+    private Cell? editing;                 // the cell currently being edited
+    private string editValue = "";
+    private ElementReference editInput;
+    private bool focusEditInput;
+
+    private Cell? resultCell;              // the last saved cell, coloured green/red until the next action
+    private bool resultOk;
+    private string? resultMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user = await CurrentUserService.GetCurrentUserAsync();
+
+        canViewTasks = user is not null && await RoleService.CanAsync(user, Permission.ViewAllProjects);
+        if (!canViewTasks)
+        {
+            Nav.NavigateTo("/");
+        }
+    }
+
+    protected override Task OnParametersSetAsync()
+    {
+        if (!canViewTasks || loadedDate == Date) return Task.CompletedTask;
+
+        loadedDate = Date;
+        editing = null;
+        ClearResult();
+        return LoadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (focusEditInput)
+        {
+            focusEditInput = false;
+            await editInput.FocusAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        var date = Date;
+        var weekDate = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var weekRows = await TaskService.GetTasksWeekAsync(weekDate);
+        var weekItems = await TaskService.GetItemsWeekAsync(weekDate);
+        if (date != Date) return;
+
+        rows = weekRows;
+        items = weekItems;
+        ApplySort();
+    }
+
+    private void SortBy(string field)
+    {
+        ClearResult();
+        editing = null;
+        sortDescending = sortField.Equals(field, StringComparison.OrdinalIgnoreCase) && !sortDescending; // clicking the same header again flips the order
+        sortField = field;
+        ApplySort();
+    }
+
+    private void ApplySort()
+    {
+        var value = Columns.First(
+            c => c.Field.Equals(sortField, StringComparison.OrdinalIgnoreCase)
+        ).Value;
+
+        rows = sortDescending ? rows.OrderByDescending(value).ToList() : rows.OrderBy(value).ToList();
+    }
+
+    private void StartEdit(Cell cell, TaskRow row, Column col)
+    {
+        if (!col.Editable) return;
+
+        ClearResult();
+        editing = cell;
+        editValue = col.Field == nameof(TaskRow.ItemId) ? row.ItemId.ToString() : Display(col.Value(row));
+        focusEditInput = true;
+    }
+
+    private async Task OnEditKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key.Equals("Enter", StringComparison.OrdinalIgnoreCase)) await SaveAsync();
+        else if (e.Key.Equals("Escape", StringComparison.OrdinalIgnoreCase)) editing = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is not Cell cell) return;
+
+        editing = null;
+        resultCell = cell;
+        var before = rows.First(r => r.ItemId == cell.ItemId && r.UserId == cell.UserId);
+
+        try
+        {
+            var (itemId, userId) = await TaskService.UpdateFieldAsync(cell.ItemId, cell.UserId, cell.Field, editValue);
+            resultCell = cell with { ItemId = itemId, UserId = userId };
+            resultOk = true;
+            resultMessage = null;
+            await LoadAsync(); // item fields are shared, so other rows may have changed too
+            NotifyUpdated(before, itemId, userId, cell.Field);
+        }
+        catch (Exception ex) when (ex is ArgumentException or KeyNotFoundException)
+        {
+            resultOk = false;
+            resultMessage = ex.Message;
+        }
+    }
+
+    // mails everyone whose task changed: the old and new requester, and everyone on the item if an item field changed
+    private void NotifyUpdated(TaskRow before, int itemId, int userId, string field)
+    {
+        var after = rows.FirstOrDefault(r => r.ItemId == itemId && r.UserId == userId);
+        var col = Columns.First(c => c.Field == field);
+        if (after is null || Display(col.Value(before)) == Display(col.Value(after))) return;
+
+        var change = $"{col.Header}: {Display(col.Value(before))} -> {Display(col.Value(after))}";
+        var itemField = field is nameof(TaskRow.SourceLanguage) or nameof(TaskRow.Language);
+
+        var recipients = rows
+            .Where(r => r == after || (itemField && r.ItemId == itemId))
+            .Select(r => (r.UserName, r.UserEmail))
+            .Append((before.UserName, before.UserEmail))
+            .Distinct();
+
+        foreach (var (name, email) in recipients)
+        {
+            _ = EmailService.NotifyTaskUpdated(name, email, after.ItemDescription, change);
+        }
+    }
+
+    private async Task DeleteAsync(TaskRow row)
+    {
+        ClearResult();
+        editing = null;
+
+        if (!await JS.InvokeAsync<bool>("confirm", $"Delete the task '{row.ItemDescription}' for {row.UserName}?")) return;
+
+        await TaskService.DeleteAsync(row.ItemId, row.UserId);
+        _ = EmailService.NotifyTaskDeleted(row.UserName, row.UserEmail, row.ItemDescription);
+        await LoadAsync();
+    }
+
+    private void ClearResult()
+    {
+        resultCell = null;
+        resultMessage = null;
+    }
+
+    private IEnumerable<(string Value, string Text)>? Options(string field) => field switch
+    {
+        nameof(TaskRow.ItemId) => items.Select(i => (i.ItemId.ToString(), $"{i.ItemDescription} (#{i.ItemId})")),
+        nameof(TaskRow.SourceLanguage) or nameof(TaskRow.Language) => TaskService.Languages.Select(l => (l, l)),
+        _ => null
+    };
+
+    private string CellClass(Cell cell) => cell != resultCell ? "" : resultOk ? "cell-ok" : "cell-bad";
+
+    private string Arrow(string field) => !sortField.Equals( field, StringComparison.OrdinalIgnoreCase) ? "" : sortDescending ? "▼" : "▲";
+
+    private static string Display(object value) => value switch
+    {
+        DateTime date => date.ToLocalTime().ToString(TaskService.DateFormat, System.Globalization.CultureInfo.InvariantCulture),
+        ValueTuple<int, int> id => $"{id.Item1}-{id.Item2}",
+        _ => value.ToString() ?? ""
+    };
+
+    private string PillClass(string status) => status switch
+    {
+       "Finished" => "o",
+       "Created" or "Pending" => "w",
+       _ => "a"
+    };
+}
