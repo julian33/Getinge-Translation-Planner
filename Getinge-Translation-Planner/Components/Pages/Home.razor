@@ -12,7 +12,12 @@
 @inject ITranslationSystem TranslationSystem
 
 
-<h1>Request a translation</h1>
+<div style="display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap">
+    <h1>Request a translation</h1>
+    <button class="btn2" @onclick="ToggleTheme">
+        @(currentTheme == "dark" ? "Light mode" : "Dark mode")
+    </button>
+</div>
 <p class="sub">Choose how you want to request a translation.</p>
 
 <div class="card">
@@ -80,6 +85,28 @@
 
 @code {
 
+    private string currentTheme = "light";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender) return;
+
+        // Restore the theme the user picked last time
+        var saved = await JS.InvokeAsync<string?>("localStorage.getItem", "theme");
+        if (saved == "dark" || saved == "light")
+        {
+            currentTheme = saved;
+            await JS.InvokeVoidAsync("document.documentElement.setAttribute", "data-theme", currentTheme);
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleTheme()
+    {
+        currentTheme = currentTheme == "dark" ? "light" : "dark";
+        await JS.InvokeVoidAsync("document.documentElement.setAttribute", "data-theme", currentTheme);
+        await JS.InvokeVoidAsync("localStorage.setItem", "theme", currentTheme);
+    }
 
     private void CatalogueTranslation()
     {
