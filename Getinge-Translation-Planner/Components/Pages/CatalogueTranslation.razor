@@ -96,16 +96,11 @@
     </div>
 
     <div class="card sum" style="position:sticky; top:24px;">
-        <div class="step">
-            <h2>Summary</h2>
-        </div>
+        <div class="step"><h2>Summary</h2></div>
         <dl>
-            <dt>Document</dt>
-            <dd>@(SelectedFile is null ? "Not selected" : SelectedFile.Title ?? SelectedFile.Name)</dd>
-            <dt>Language</dt>
-            <dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
-            <dt>Deadline</dt>
-            <dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
+            <dt>Document</dt><dd>@(SelectedFile is null ? "Not selected" : SelectedFile.Title ?? SelectedFile.Name)</dd>
+            <dt>Language</dt><dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
+            <dt>Deadline</dt><dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
         </dl>
         <button class="btn" @onclick="SendAsync" disabled="@(!CanSend)">
             @(sending ? "Creating request..." : "Request translation")
