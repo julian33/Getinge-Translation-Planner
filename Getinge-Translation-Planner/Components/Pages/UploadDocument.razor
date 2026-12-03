@@ -6,6 +6,7 @@
 @inject CurrentUserService CurrentUser
 @inject ITranslationSystem TranslationSystem
 @inject TranslationOrderService TranslationOrderService
+@inject QuotaService quotaService
 
 @using Getinge_Translation_Planner.Model
 @using Getinge_Translation_Planner.Services
@@ -16,8 +17,18 @@
 
 <div class="grid">
     <div>
+         @if (!string.IsNullOrEmpty(ErrorMessage))
+        {
+            <div class="alert bad"><span>@ErrorMessage</span></div>
+        }
+        @if (!string.IsNullOrEmpty(success))
+        {
+            <div class="alert ok"><span>@success</span></div>
+        }
         <div class="card">
-            <div class = "step"><span>1</span><h2>Document</h2></div>
+            <div class="step"><span>1</span>
+                <h2>Document</h2>
+            </div>
             <label for="documentUpload" class="drop">
                 @if (UploadedFile != null)
                 {
@@ -28,11 +39,13 @@
                     <span><u>Choose a file</u> · DOCX only, max 50 MB</span>
                 }
             </label>
-            <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display:none"/>
+            <InputFile id="documentUpload" OnChange="HandleFileUpload" accept=".docx" style="display:none" />
         </div>
 
         <div class="card">
-            <div class="step"><span>2</span><h2>Folder and language</h2></div>
+            <div class="step"><span>2</span>
+                <h2>Folder and language</h2>
+            </div>
             @if (loading)
             {
                 <p class="sub" style="margin:0">Loading Crowdin data...</p>
@@ -67,30 +80,29 @@
         </div>
 
         <div class="card">
-            <div class="step"><span>3</span><h2>Deadline</h2></div>
-            <input type="date" @bind="SelectedDate" aria-label="Deadline"/>
+            <div class="step"><span>3</span>
+                <h2>Deadline</h2>
+            </div>
+            <input type="date" @bind="SelectedDate" aria-label="Deadline" />
         </div>
-
-        @if (!string.IsNullOrEmpty(ErrorMessage))
-        {
-            <div class="alert bad"><span>@ErrorMessage</span></div>
-        }
-        @if (!string.IsNullOrEmpty(success))
-        {
-            <div class="alert ok"><span>@success</span></div>
-        }
     </div>
 
     <div class="card sum" style="position:sticky;top:24px;">
-        <div class="step"><h2>Summary</h2></div>
+        <div class="step">
+            <h2>Summary</h2>
+        </div>
         <dl>
-            <dt>Document</dt><dd>@(UploadedFile?.Name ?? "Not selected")</dd>
-            <dt>Folder</dt><dd>@(folderOptions?.FirstOrDefault(f => f.Id == selectedFolderId).Path ?? "No folder")</dd>
-            <dt>Language</dt><dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
-            <dt>Deadline</dt><dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
+            <dt>Document</dt>
+            <dd>@(UploadedFile?.Name ?? "Not selected")</dd>
+            <dt>Folder</dt>
+            <dd>@(folderOptions?.FirstOrDefault(f => f.Id == selectedFolderId).Path ?? "No folder")</dd>
+            <dt>Language</dt>
+            <dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
+            <dt>Deadline</dt>
+            <dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
         </dl>
         <button class="btn" @onclick="SendAsync" disabled="@(!CanSend)">
-             @(sending ? "Uploading..." : "Upload Document For Translation")
+            @(sending ? "Uploading..." : "Upload Document For Translation")
         </button>
     </div>
 </div>
@@ -221,9 +233,17 @@
         sending = true;
         ErrorMessage = "";
         success = null;
+            
+
 
         try
         {
+
+            //get weekly Quota
+            DateOnly dateOnly = DateOnly.FromDateTime(SelectedDate.Value);
+            WeekSummary week = await quotaService.GetWeekSummaryAsync(dateOnly);
+            int quota = week.MaxWords;
+
             var folder = string.IsNullOrEmpty(selectedFolderId) ? null : new FolderId(selectedFolderId);
             using var content = new MemoryStream(uploadedContent!);
  
@@ -237,6 +257,8 @@
 
             long fileId = result.fileId;
             int wordCount = result.WordCount;
+
+            
  
             // creates local translation item as it cant work without it, dont refer to translationitem unless neccessary
             var item = await ItemService.CreateItemAsync(
@@ -254,27 +276,32 @@
                 SelectedDate.Value,
                 fileId);
 
-            var queued = await ItemService.QueueTranslation(task, 10000);
- 
+            var queued = await ItemService.QueueTranslation(task, quota);
+        
             UploadedFile = null;
             uploadedFileName = null;
             uploadedContent = null;
 
-            /*if (!queued)
-            {
-                task.Deadline = await ItemService.SuggestNextDate(task.Deadline,10000,item, user.UserId);
-                ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota. \n New date sat for Translation";
-                task.Status = TranslationStatus.Pending;
-                return;
-            }*/
-
             if (!queued)
             {
-                var newDeadline = await ItemService.SuggestNextDate(task.Deadline,10000,item, user.UserId);
-                await ItemService.UpdateDeadlineAsync(task.ItemId, task.UserId, newDeadline);
-                await ItemService.QueueTranslation(task, 10000);
+                var newDeadline = await ItemService.SuggestNextDate(task.Deadline, item, user.UserId);
 
-                success = $"The chosen week was full, so you translation was moved to {newDeadline.ToLocalTime():d MMM yyyy}.";
+                //new date quota
+                DateOnly newDateOnly = DateOnly.FromDateTime(newDeadline);
+                WeekSummary newWeek = await quotaService.GetWeekSummaryAsync(newDateOnly);
+                int newQuota = newWeek.MaxWords;
+
+                await ItemService.UpdateDeadlineAsync(task.ItemId, task.UserId, newDeadline);
+                task.Deadline = newDeadline; // only needed if the service doesn't update this instance
+                var requeued = await ItemService.QueueTranslation(task, newQuota);
+
+                if (!requeued)
+                {
+                    ErrorMessage = "Your request was saved, but could not be queued.";
+                    return;
+                }
+
+                success = $"The chosen week was full, so your translation was moved to {newDeadline:d MMM yyyy}.";
                 return;
             }
 

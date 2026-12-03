@@ -135,7 +135,7 @@ public class ItemService(IDbContextFactory<AppDbContext> factory, EmailService e
         return dateTime;
     }*/
 
-    public async Task<DateTime> SuggestNextDate(DateTime dateTime, int quota, TranslationItem item, int userId)
+    public async Task<DateTime> SuggestNextDate(DateTime dateTime, TranslationItem item, int userId)
     {
         if (await quotaService.FitsInWeekAsync(dateTime, item.WordCount, item.ItemId, userId))
         {

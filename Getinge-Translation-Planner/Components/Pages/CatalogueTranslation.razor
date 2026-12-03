@@ -5,6 +5,7 @@
 @inject ItemService ItemService
 @inject CurrentUserService CurrentUser
 @inject ITranslationSystem TranslationSystem
+@inject QuotaService quotaService
 
 @using Getinge_Translation_Planner.Model
 @using Getinge_Translation_Planner.Services
@@ -15,18 +16,28 @@
 <div class="grid">
     <div>
         <div class="card">
-            <div class="step"><span>1</span><h2>Document</h2></div>
+            <div class="step"><span>1</span>
+                <h2>Document</h2>
+            </div>
             @if (loading)
             {
                 <p class="sub" style="margin:0">Loading catalogue...</p>
             }
             else
             {
+                @if (!string.IsNullOrEmpty(ErrorMessage))
+                {
+                    <div class="alert bad"><span>@ErrorMessage</span></div>
+                }
+                @if (!string.IsNullOrEmpty(success))
+                {
+                    <div class="alert ok"><span>@success</span></div>
+                }
                 <div class="row" style="align-items:flex-start; margin-bottom:16px;">
                     <div>
                         <label for="folder" class="field-label">Crowdin Folder</label>
                         <select id="folder" @bind="SelectedFolderId" @bind:after="OnFolderChanged">
-                             <option value="">All folders</option>
+                            <option value="">All folders</option>
                             <option value="@RootFolder">Root Folder Only?</option>
                             @foreach (var folder in FolderOptions)
                             {
@@ -36,7 +47,8 @@
                     </div>
                     <div>
                         <label for="search" class="field-label">Search</label>
-                        <input id="search" type="search" placeholder="Search catalogue..." @bind="SearchTerm" @bind:event="oninput"/>
+                        <input id="search" type="search" placeholder="Search catalogue..." @bind="SearchTerm"
+                               @bind:event="oninput" />
                     </div>
                 </div>
 
@@ -49,8 +61,7 @@
                     <div class="opts scroll">
                         @foreach (var file in FilteredFiles)
                         {
-                            <button class="opt"
-                                    aria-pressed="@(file.Id == SelectedCatalogue ? "true" : "false")"
+                            <button class="opt" aria-pressed="@(file.Id == SelectedCatalogue ? "true" : "false")"
                                     @onclick="() => SelectedCatalogue = file.Id">
                                 <b>@(file.Title ?? file.Name)</b>
                                 <small>@(string.IsNullOrEmpty(FolderPathOf(file)) ? "Top level" : FolderPathOf(file))</small>
@@ -62,7 +73,9 @@
         </div>
 
         <div class="card">
-            <div class="step"><span>2</span><h2>Target language</h2></div>
+            <div class="step"><span>2</span>
+                <h2>Target language</h2>
+            </div>
             <select @bind="SelectedLanguage" aria-label="Target language">
                 <option value="">Select a language</option>
                 @foreach (var language in AvailableLanguages)
@@ -73,26 +86,26 @@
         </div>
 
         <div class="card">
-            <div class="step"><span>3</span><h2>Deadline</h2></div>
+            <div class="step"><span>3</span>
+                <h2>Deadline</h2>
+            </div>
             <input type="date" @bind="SelectedDate" aria-label="Deadline" />
         </div>
 
-        @if (!string.IsNullOrEmpty(ErrorMessage))
-        {
-            <div class="alert bad"><span>@ErrorMessage</span></div>
-        }
-        @if (!string.IsNullOrEmpty(success))
-        {
-            <div class="alert ok"><span>@success</span></div>
-        }
+    
     </div>
 
     <div class="card sum" style="position:sticky; top:24px;">
-        <div class="step"><h2>Summary</h2></div>
+        <div class="step">
+            <h2>Summary</h2>
+        </div>
         <dl>
-            <dt>Document</dt><dd>@(SelectedFile is null ? "Not selected" : SelectedFile.Title ?? SelectedFile.Name)</dd>
-            <dt>Language</dt><dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
-            <dt>Deadline</dt><dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
+            <dt>Document</dt>
+            <dd>@(SelectedFile is null ? "Not selected" : SelectedFile.Title ?? SelectedFile.Name)</dd>
+            <dt>Language</dt>
+            <dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
+            <dt>Deadline</dt>
+            <dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
         </dl>
         <button class="btn" @onclick="SendAsync" disabled="@(!CanSend)">
             @(sending ? "Creating request..." : "Request translation")
@@ -300,9 +313,23 @@ SelectedDate.Value.Date > DateTime.Today;
                 SelectedCatalogue);
 
             //queue task
-            if (!await ItemService.QueueTranslation(newTask, 10000))
+            var week = await quotaService.GetWeekSummaryAsync(DateOnly.FromDateTime(SelectedDate.Value));
+
+            if (!await ItemService.QueueTranslation(newTask, week.MaxWords))
             {
-                ErrorMessage = "Your request was saved, but it could not be queued within the weekly word quota.";
+                var newDeadline = await ItemService.SuggestNextDate(newTask.Deadline, item, user.UserId);
+                var newWeek = await quotaService.GetWeekSummaryAsync(DateOnly.FromDateTime(newDeadline));
+
+                await ItemService.UpdateDeadlineAsync(newTask.ItemId, newTask.UserId, newDeadline);
+                newTask.Deadline = newDeadline;
+
+                if (!await ItemService.QueueTranslation(newTask, newWeek.MaxWords))
+                {
+                    ErrorMessage = "Your request was saved, but could not be queued.";
+                    return;
+                }
+
+                success = $"The chosen week was full, so your translation was moved to {newDeadline:d MMM yyyy}.";
                 return;
             }
 
