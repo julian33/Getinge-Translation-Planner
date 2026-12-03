@@ -15,7 +15,9 @@
 <div class="grid">
     <div>
         <div class="card">
-            <div class="step"><span>1</span><h2>Document</h2></div>
+            <div class="step"><span>1</span>
+                <h2>Document</h2>
+            </div>
             @if (loading)
             {
                 <p class="sub" style="margin:0">Loading catalogue...</p>
@@ -26,7 +28,7 @@
                     <div>
                         <label for="folder" class="field-label">Crowdin Folder</label>
                         <select id="folder" @bind="SelectedFolderId" @bind:after="OnFolderChanged">
-                             <option value="">All folders</option>
+                            <option value="">All folders</option>
                             <option value="@RootFolder">Root Folder Only?</option>
                             @foreach (var folder in FolderOptions)
                             {
@@ -36,7 +38,8 @@
                     </div>
                     <div>
                         <label for="search" class="field-label">Search</label>
-                        <input id="search" type="search" placeholder="Search catalogue..." @bind="SearchTerm" @bind:event="oninput"/>
+                        <input id="search" type="search" placeholder="Search catalogue..." @bind="SearchTerm"
+                               @bind:event="oninput" />
                     </div>
                 </div>
 
@@ -49,8 +52,7 @@
                     <div class="opts scroll">
                         @foreach (var file in FilteredFiles)
                         {
-                            <button class="opt"
-                                    aria-pressed="@(file.Id == SelectedCatalogue ? "true" : "false")"
+                            <button class="opt" aria-pressed="@(file.Id == SelectedCatalogue ? "true" : "false")"
                                     @onclick="() => SelectedCatalogue = file.Id">
                                 <b>@(file.Title ?? file.Name)</b>
                                 <small>@(string.IsNullOrEmpty(FolderPathOf(file)) ? "Top level" : FolderPathOf(file))</small>
@@ -62,7 +64,9 @@
         </div>
 
         <div class="card">
-            <div class="step"><span>2</span><h2>Target language</h2></div>
+            <div class="step"><span>2</span>
+                <h2>Target language</h2>
+            </div>
             <select @bind="SelectedLanguage" aria-label="Target language">
                 <option value="">Select a language</option>
                 @foreach (var language in AvailableLanguages)
@@ -73,7 +77,9 @@
         </div>
 
         <div class="card">
-            <div class="step"><span>3</span><h2>Deadline</h2></div>
+            <div class="step"><span>3</span>
+                <h2>Deadline</h2>
+            </div>
             <input type="date" @bind="SelectedDate" aria-label="Deadline" />
         </div>
 
@@ -88,15 +94,21 @@
     </div>
 
     <div class="card sum" style="position:sticky; top:24px;">
-        <div class="step"><h2>Summary</h2></div>
-        <dl>
-            <dt>Document</dt><dd>@(SelectedFile is null ? "Not selected" : SelectedFile.Title ?? SelectedFile.Name)</dd>
-            <dt>Language</dt><dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
-            <dt>Deadline</dt><dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
-        </dl>
-        <button class="btn" @onclick="SendAsync" disabled="@(!CanSend)">
-            @(sending ? "Creating request..." : "Request translation")
-        </button>
+            <div class="step">
+                <h2>Summary</h2>
+            </div>
+            <dl>
+                <dt>Document</dt>
+                <dd>@(SelectedFile is null ? "Not selected" : SelectedFile.Title ?? SelectedFile.Name)</dd>
+                <dt>Language</dt>
+                <dd>@(string.IsNullOrEmpty(SelectedLanguage) ? "Not selected" : SelectedLanguage)</dd>
+                <dt>Deadline</dt>
+                <dd>@(SelectedDate?.ToString("d MMM yyyy") ?? "Not selected")</dd>
+            </dl>
+            <button class="btn" @onclick="SendAsync" disabled="@(!CanSend)">
+                @(sending ? "Creating request..." : "Request translation")
+            </button>
+        
     </div>
 </div>
 
