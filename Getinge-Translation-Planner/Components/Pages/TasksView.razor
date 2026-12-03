@@ -60,7 +60,7 @@
                                 }
                                 else if (col.Field == nameof(TaskRow.Status))
                                 {
-                                    <span class="pill" @PillClass(Display(col.Value(row)))">@Display(col.Value(row))</span>
+                                    <span class="pill @PillClass(Display(col.Value(row)))">@Display(col.Value(row))</span>
                                 }
                                 else
                                 {
