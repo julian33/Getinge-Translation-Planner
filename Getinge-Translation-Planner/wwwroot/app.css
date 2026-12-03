@@ -7,6 +7,7 @@
     --brand: #14213d;
     --accent: #2a6f97;
     --accent-soft: #e8f1f7;
+    --task-day: #cfe4f2;
     --ok: #2f855a;
     --ok-soft: #e6f4ec;
     --warn: #b7791f;
@@ -31,6 +32,7 @@
         --brand: #e8ecf3;
         --accent: #6fb1d9;
         --accent-soft: #1c2c3b;
+        --task-day: #1f3a52;
         --ok-soft: #173225;
         --warn-soft: #352b17;
         --bad-soft: #3a1d1b;
@@ -298,6 +300,10 @@ select:focus, input:focus, button:focus-visible {
     font-weight: 500;
     position: relative;
     border: 1px solid transparent
+}
+
+.day.has-tasks {
+    background: var(--task-day)
 }
 
 .day:hover:not([disabled]) {

@@ -31,16 +31,6 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
         return await db.Set<TranslationItem>().AsNoTracking().OrderBy(i => i.ItemDescription).ToListAsync();
     }
 
-    public async Task<List<TranslationItem>> GetItemsWeekAsync(DateTime date)
-    {
-        await using var db = await factory.CreateDbContextAsync();
-
-        return await db.Set<TranslationItem>()
-        .Where(i => db.Set<TranslationTask>().Any(t => t.ItemId == i.ItemId && t.Deadline >= date && t.Deadline <= date.AddDays(7)))
-        .AsNoTracking().OrderBy(i => i.ItemDescription) 
-        .ToListAsync();
-    }
-
     public async Task<List<TaskRow>> GetTasksAsync()
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
@@ -52,12 +42,16 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
             .ToListAsync();
     }
 
-    public async Task<List<TaskRow>> GetTasksWeekAsync(DateTime date)
+    // tasks whose deadline falls on the given local date
+    public async Task<List<TaskRow>> GetTasksOnDayAsync(DateOnly day)
     {
         await using var db = await factory.CreateDbContextAsync(); // new db context
 
+        var start = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
+        var end = day.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Local).ToUniversalTime();
+
         return await db.Set<TranslationTask>()
-            .Where( t => t.Deadline >= date && t.Deadline <= date.AddDays(7)) // only get tasks that are within the week of the given date
+            .Where(t => t.Deadline >= start && t.Deadline < end)
             .Select(t => new TaskRow(
                 t.ItemId, t.UserId, t.User.Name, t.User.Email, t.TranslationItem.ItemDescription, t.TranslationItem.SourceLanguage,
                 t.TranslationItem.Language, t.TranslationItem.WordCount, t.Status, t.PostTime, t.Deadline))
@@ -66,6 +60,25 @@ public class TaskService(IDbContextFactory<AppDbContext> factory)
     
 
 
+
+    // the local dates between from and to that have at least one task deadline
+    public async Task<HashSet<DateOnly>> GetTaskDaysAsync(DateOnly from, DateOnly to)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+
+        var start = from.AddDays(-1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+        var end = to.AddDays(2).ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
+
+        var deadlines = await db.Set<TranslationTask>()
+            .Where(t => t.Deadline >= start && t.Deadline < end)
+            .Select(t => t.Deadline)
+            .ToListAsync();
+
+        return deadlines
+            .Select(d => DateOnly.FromDateTime(d.ToLocalTime()))
+            .Where(d => d >= from && d <= to)
+            .ToHashSet();
+    }
 
     public async Task DeleteAsync(int itemId, int userId)
     {

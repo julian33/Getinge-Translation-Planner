@@ -149,13 +149,12 @@
     private async Task LoadAsync()
     {
         var date = Date;
-        var weekDate = date.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
-        var weekRows = await TaskService.GetTasksWeekAsync(weekDate);
-        var weekItems = await TaskService.GetItemsWeekAsync(weekDate);
+        var dayRows = await TaskService.GetTasksOnDayAsync(date);
+        var allItems = await TaskService.GetItemsAsync();
         if (date != Date) return;
 
-        rows = weekRows;
-        items = weekItems;
+        rows = dayRows;
+        items = allItems;
         ApplySort();
     }
 

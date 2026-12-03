@@ -1,6 +1,7 @@
 @using System.Globalization
 @using System.Runtime.InteropServices
 @using Microsoft.EntityFrameworkCore.Query.SqlExpressions
+@inject TaskService TaskService
 
 <div class="calwrap">
     <div class="calhead">
@@ -22,7 +23,7 @@
         @for (int day = 1; day <= DaysInMonth; day++)
         {
             var date = new DateOnly(month.Year, month.Month, day);
-            <button class="day none @(date == Today ? "today" : "")"
+            <button class="day none @(date == Today ? "today" : "") @(taskDays.Contains(date) ? "has-tasks" : "")"
                 aria-pressed="@(date == Selected ? "true" : "false")"
                 @onclick="() => Select(date)">@day</button>
         }
@@ -38,10 +39,25 @@
     private static readonly string[] DayNames = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
     private DateOnly month = new(DateTime.Today.Year, DateTime.Today.Month, 1);
 
+    private HashSet<DateOnly> taskDays = [];
+
     private int Offset => ((int)month.DayOfWeek + 6) % 7;
     private int DaysInMonth => DateTime.DaysInMonth(month.Year, month.Month);
 
-    private void ChangeMonth(int delta) => month = month.AddMonths(delta);
+    protected override Task OnInitializedAsync() => LoadTaskDaysAsync();
+
+    private async Task ChangeMonth(int delta)
+    {
+        month = month.AddMonths(delta);
+        await LoadTaskDaysAsync();
+    }
+
+    private async Task LoadTaskDaysAsync()
+    {
+        var shown = month;
+        var days = await TaskService.GetTaskDaysAsync(shown, shown.AddMonths(1).AddDays(-1));
+        if (shown == month) taskDays = days; // ignore a slow answer for a month we already left
+    }
     private Task Select(DateOnly date) => SelectedChanged.InvokeAsync(date);
     private static DateOnly Today => DateOnly.FromDateTime(DateTime.Today);
 }
