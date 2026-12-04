@@ -390,7 +390,7 @@ public class ItemServiceTests
         int quota = 100;
         await _quotaService.SetWeekQuotaAsync(DateOnly.FromDateTime(DateTime.Today.AddDays(1)), quota);
 
-        DateTime suggestedDate = await _itemService.SuggestNextDate(DateTime.Today.AddDays(1), quota, itemBig2, userId);
+        DateTime suggestedDate = await _itemService.SuggestNextDate(DateTime.Today.AddDays(1), itemBig2, userId);
         (suggestedDate > DateTime.Today.AddDays(1)).ShouldBeTrue();
         (await _quotaService.FitsInWeekAsync(suggestedDate, itemBig2.WordCount, itemBig2.ItemId, userId)).ShouldBeTrue();
 
